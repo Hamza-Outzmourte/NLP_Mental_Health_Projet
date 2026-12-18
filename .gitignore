@@ -1,0 +1,18 @@
+# Énoncé du module (document non publié dans le dépôt)
+*.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Doublon du dataset (la copie de référence est data/mental_health.csv)
+archive/
+
+# Fichiers volumineux régénérés par le pipeline (python main.py)
+outputs/models/
+outputs/data_preprocessed.csv
