@@ -1,7 +1,12 @@
 # Wellbeing Text Analytics : classification de textes de forums (bien-être vs détresse)
 
 Projet de fin de module **NLP & Web Analytics** · FST Marrakech, 3ème année IRSI (2026-2027) · Enseignante : Dr. Zineb BOUSBAA
-**Groupe 7 : Wellbeing Text Analytics** · **Membre 1 : OUTZMOURTE Hamza**
+**Groupe 7 : Wellbeing Text Analytics**
+
+| Membre | Rôle dans ce dépôt |
+|---|---|
+| **OUTZMOURTE Hamza** | Membre 1 : auteur de la partie présentée ici (corpus, prétraitement, représentations vectorielles, classification, évaluation) |
+| **BELEFQIH Mohammed** | Membre 2 du groupe |
 
 > **Garde-fou éthique (exigence du Groupe 7).** Ce travail est une **étude expérimentale de classification de textes**
 > (analyse linguistique et thématique globale). Il ne fournit **aucun diagnostic médical, aucun profilage individuel et aucun
@@ -11,8 +16,9 @@ Projet de fin de module **NLP & Web Analytics** · FST Marrakech, 3ème année I
 ---
 
 ## 1. Contexte et objectif
-Le Groupe 7 construit une plateforme d'analyse thématique de textes relatifs au bien-être. Cette partie (Membre 1) couvre
-la chaîne complète de classification supervisée :
+Le Groupe 7 (OUTZMOURTE Hamza et BELEFQIH Mohammed) construit une plateforme d'analyse thématique de textes relatifs au
+bien-être. Ce dépôt présente la partie du **Membre 1 (OUTZMOURTE Hamza)**, qui correspond aux chapitres *01 : NLP* et
+*02 : Text Mining* du module. Elle couvre la chaîne complète de classification supervisée :
 
 1. présentation et analyse exploratoire du corpus ;
 2. prétraitement des textes (nettoyage, stop words, lemmatisation) ;
@@ -187,5 +193,8 @@ L'analyse détaillée (comparaisons, exemples d'erreurs, limites) est dans `outp
 ## 10. Technologies
 Python 3.12 · pandas · NumPy · scikit-learn · NLTK · gensim · matplotlib · seaborn · joblib · Jupyter
 
-## 11. Auteur
-**OUTZMOURTE Hamza**, Membre 1 du Groupe 7, FST Marrakech, filière IRSI.
+## 11. Équipe
+**Groupe 7 : Wellbeing Text Analytics**, FST Marrakech, filière IRSI (2026-2027), encadré par Dr. Zineb BOUSBAA.
+
+- **OUTZMOURTE Hamza** : Membre 1, auteur du code et des analyses de ce dépôt.
+- **BELEFQIH Mohammed** : Membre 2 du groupe.
