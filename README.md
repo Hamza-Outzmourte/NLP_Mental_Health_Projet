@@ -84,6 +84,13 @@ K-means autonome (P3.2), sans sauvegarde de nouveaux modèles :
 ```
 Cette étape sélectionne `k` sur le train pour TF-IDF + SVD et Word2Vec, puis produit uniquement des métriques, profils lexicaux et visualisations agrégés. Elle ne publie aucun texte, identifiant, membre de cluster ou coordonnée individuelle.
 
+CAH autonome (P3.3), sur un échantillon commun de 2 000 documents train :
+```bash
+.venv/bin/python -m unittest discover -s tests -p "test_cah_clustering.py" -v
+.venv/bin/python src/08_cah_clustering.py
+```
+Cette étape compare Ward, Single, Complete et Average avec la distance euclidienne, vérifie le nombre effectif de clusters et compare la CAH à K-means sur les mêmes documents. Les dendrogrammes sont tronqués et ne contiennent aucun identifiant ou texte réel.
+
 Notebook (à ouvrir depuis la racine du projet) :
 ```bash
 pip install notebook
