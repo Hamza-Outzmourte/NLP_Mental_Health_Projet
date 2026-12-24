@@ -15,6 +15,15 @@ Le fichier local contient des textes en anglais et des labels binaires. Le pipel
 
 La licence déclarée par Kaggle ne garantit pas que tous les droits relatifs aux publications d'origine sont couverts. Les transformations appliquées par le pipeline sont documentées dans la [Data Card](docs/data_card.md).
 
+Le dataset brut n'est pas inclus dans les futurs commits. Pour exécuter le pipeline :
+1. télécharger `mental_health.csv` depuis la [page officielle Kaggle](https://www.kaggle.com/datasets/reihanenamdari/mental-health-corpus) en respectant les conditions de la plateforme et de la licence ;
+2. placer le fichier localement dans `data/mental_health.csv` ;
+3. ne pas l'ajouter à Git ni le transmettre à un service externe.
+
+Les modèles sont générés localement dans `outputs/models/` et les prédictions individuelles dans `outputs/reports/04_predictions_test.csv`. Ces chemins sont ignorés par Git. Les rapports suivis publient uniquement des statistiques agrégées et les exemples du notebook sont fictifs.
+
+Le retrait du dataset et des prédictions de la version courante ne les supprime pas des anciens commits. Aucune réécriture de l'historique n'est réalisée. La visibilité du dépôt distant est gérée manuellement par son propriétaire et ne doit pas être déduite de cette documentation.
+
 Documents du projet :
 - [Data Card du corpus](docs/data_card.md)
 - [Éthique et gouvernance des données](docs/ethics_and_data_governance.md)

@@ -18,7 +18,6 @@ from utils import (
     SEED,
     creer_dossiers,
     ecrire_rapport,
-    extrait,
     localiser_dataset,
     obtenir_logger,
     sauvegarder_figure,
@@ -122,12 +121,8 @@ def main() -> None:
     bruit = df.groupby("label")["marqueur_enquete"].agg(["sum", "size"])
     bruit["part_%"] = bruit["sum"] / bruit["size"] * 100
     log.info("Textes à marqueurs d'enquête/recherche par classe :\n%s", bruit.round(3).to_string())
-    exemples_bruit = df[(df["label"] == 1) & df["marqueur_enquete"]].head(6)
 
-    def contexte(texte: str) -> str:
-        """Extrait ~70 caractères autour du premier marqueur d'enquête."""
-        m = MOTIFS_ENQUETE.search(texte)
-        return "..." + texte[max(0, m.start() - 70): m.end() + 70] + "..."
+    # Aucun texte du corpus n'est reproduit dans les sorties : seuls les agrégats sont publiés.
 
     # ------------------------------------------------------------------ #
     # 6 bis. Artefacts de collecte fortement liés à l'étiquette
@@ -194,21 +189,24 @@ def main() -> None:
     bruit_md = tableau_markdown(
         bruit.reset_index().rename(columns={"label": "classe", "sum": "textes à marqueurs", "size": "total",
                                             "part_%": "part (%)"}), decimales=3)
-    exemples_md = "\n".join(f"- *(classe 1)* « {contexte(t)} »" for t in exemples_bruit["text"])
     artefacts_md = tableau_markdown(artefacts, decimales=1)
-    doublons_md = tableau_markdown(groupes.assign(text=groupes["text"].map(lambda t: extrait(t, 80))))
+    groupes_occurrences = groupes["occurrences"].value_counts().sort_index().rename_axis("occurrences par groupe") \
+        .reset_index(name="nombre de groupes")
+    doublons_md = tableau_markdown(groupes_occurrences)
     rapport = f"""# Tâche 1 : Présentation du jeu de données `mental_health.csv`
 
 {GARDE_FOU_ETHIQUE}
 
 ## 1. Source et nature du corpus
-- Corpus de publications informelles en **anglais**, de type forums / réseaux sociaux (style Reddit).
+- Corpus de textes informels en **anglais** associés à des sujets de santé mentale. La plateforme d'origine,
+  la méthode de collecte et la procédure d'annotation ne sont pas documentées dans les métadonnées accessibles.
+- Source déclarée : *Mental Health Corpus* (Reihaneh Namdari, Kaggle, 2023, CC BY 4.0). Voir `docs/data_card.md`.
 - Fichier lu : `{chemin.name}` ; texte déjà en minuscules, sans ponctuation, sans caractères non ASCII.
-- Tâche : classification **binaire** de textes. `0` = publications ordinaires (bien-être / neutre),
-  `1` = publications exprimant une détresse émotionnelle.
+- Tâche : classification **binaire** expérimentale. La convention du projet est `0` = Positif et `1` = Négatif ;
+  la signification officielle exacte des labels reste non vérifiée.
 
 ## 2. Structure
-- **Dimensions :** {df.shape[0]:,} lignes × {df.shape[1]} colonnes (hors colonnes ajoutées par ce script).
+- **Dimensions :** {df.shape[0]:,} lignes × {len(types)} colonnes.
 - **Textes vides ou blancs :** {vides}. **Textes de 0 mot :** {int((df['nb_mots'] == 0).sum())}.
 
 | Colonne | Type | Valeurs manquantes |
@@ -248,31 +246,24 @@ def main() -> None:
 - Conséquence : le prétraitement utilise des ressources NLTK **anglaises** ; l'analyse reste en français.
 
 ## 7. Bruit d'étiquetage
-Le scraping introduit quelques publications hors-sujet sous le label `1` (par exemple des enquêtes
-universitaires publiées dans un forum de soutien). Il n'existe pas de vérité terrain pour mesurer ce bruit.
-Un repérage **heuristique** par mots-clés (`survey`, `questionnaire`, `research study`, `participants`, ...) donne :
+Certains textes peuvent être hors sujet par rapport à la classe attendue, mais la procédure d'annotation n'est pas documentée
+et il n'existe pas de vérité terrain complémentaire pour mesurer ce bruit. Un repérage **heuristique** par mots-clés
+(`survey`, `questionnaire`, `research study`, `participants`, ...) donne :
 
 {bruit_md}
 
-Ce repérage est approximatif : un mot-clé peut apparaître dans un texte légitime, et un texte hors-sujet peut ne contenir
-aucun de ces mots. La liste ci-dessous montre des textes de classe `1` qui contiennent un marqueur
-(certains sont hors-sujet, d'autres sont de vraies publications de détresse) :
+Ce repérage est approximatif : un mot-clé peut apparaître dans un texte pertinent, et un texte hors-sujet peut ne contenir
+aucun de ces mots. Pour protéger la confidentialité, le rapport ne publie aucun exemple textuel individuel. Les résultats
+restent des indicateurs agrégés et ne permettent pas de confirmer la présence d'un bruit d'étiquetage.
 
-{exemples_md}
-
-Les textes d'enquête ou de recrutement de recherche existent bel et bien dans la classe `1` (par exemple des
-études recrutant des participants sur un forum de prévention du suicide). Le mot-clé seul reste toutefois un
-indicateur faible : la classe `0` en contient aussi. Les erreurs de classification seront ré-examinées dans
-`05_analyse_resultats.md`.
-
-## 8. Artefacts de collecte liés à l'étiquette
-Des jetons laissés par le scraping sont fortement associés à une classe :
+## 8. Artefacts observés liés à l'étiquette
+Certains jetons résiduels sont fortement associés à une classe, mais leur origine exacte n'est pas documentée :
 
 {artefacts_md}
 
 - `br`, `amp`, `nbsp` sont des **résidus HTML** (`<br>`, `&amp;`, `&nbsp;`). Ils sont supprimés dans
   `02_preprocessing.py` (le cahier des charges demande de retirer les balises HTML).
-- `redflag` provient d'un marqueur de collecte (presque exclusivement en classe `1`). Il n'est **pas** supprimé :
+- `redflag` est presque exclusivement présent en classe `1`, mais son origine n'est pas documentée. Il n'est **pas** supprimé :
   l'écarter relèverait d'un choix de modélisation non demandé. Il constitue une **limite méthodologique** : un classifieur
   peut s'en servir comme raccourci. Son effet sera discuté dans l'analyse des résultats.
 - {n_url0 + n_url1} textes contiennent une URL collée au texte voisin, sans espace ni ponctuation

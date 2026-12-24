@@ -103,6 +103,18 @@ Après le prétraitement du projet, le corpus de travail contient 27 966 textes 
 
 Le split reproductible utilisé pour l'évaluation comprend 22 372 textes d'entraînement et 5 594 textes de test (`test_size=0.2`, stratification et `random_state=42`).
 
+### 5.3 Disponibilité locale et Git
+
+Le dataset brut n'est pas distribué dans les futurs commits. Chaque membre autorisé doit télécharger le fichier depuis la source Kaggle, puis le placer localement dans `data/mental_health.csv`. Ce chemin est ignoré par Git.
+
+Le pipeline génère localement :
+
+- le corpus prétraité dans `outputs/data_preprocessed.csv` ;
+- les modèles et vectoriseurs dans `outputs/models/` ;
+- les prédictions individuelles dans `outputs/reports/04_predictions_test.csv`.
+
+Ces trois catégories sont ignorées par Git et ne doivent pas être publiées. Les rapports suivis conservent uniquement des résultats agrégés. Le retrait du dataset et des prédictions de la version courante ne les supprime pas de l'historique Git existant ; aucune réécriture de cet historique n'est effectuée.
+
 ## 6. Labels et conventions
 
 Trois notions doivent rester distinctes.

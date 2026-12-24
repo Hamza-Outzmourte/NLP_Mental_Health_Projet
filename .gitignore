@@ -10,7 +10,11 @@ venv/
 # Jupyter
 .ipynb_checkpoints/
 
-# Doublon du dataset (la copie de référence est data/mental_health.csv)
+# Données locales sensibles (non publiées dans les futurs commits)
+data/mental_health.csv
+outputs/reports/04_predictions_test.csv
+
+# Doublon du dataset
 archive/
 
 # Fichiers volumineux régénérés par le pipeline (python main.py)

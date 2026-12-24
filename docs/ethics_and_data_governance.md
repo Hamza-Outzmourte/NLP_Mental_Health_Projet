@@ -27,16 +27,19 @@ Les règles sont classées comme suit :
 | Mesure | Statut actuel |
 |---|---|
 | Pipeline exécuté localement | Appliqué |
+| Dataset brut et prédictions individuelles exclus des futurs commits | Appliqué |
 | Artefacts ML conservés dans `outputs/models/` ignoré par Git | Appliqué |
 | Corpus prétraité ignoré par Git | Appliqué |
+| Rapports suivis limités aux informations agrégées | Appliqué |
+| Notebook sans anciennes sorties, chemins personnels ni exemples réels | Appliqué |
 | Split avant apprentissage des vectoriseurs | Appliqué |
 | Aucun appel à un service externe dans le pipeline NLP | Appliqué |
 | Corpus et modèles réservés au traitement local | Décision en vigueur |
 | RAG séparé du corpus expérimental | Décision en vigueur |
 | Aucun texte utilisateur dans les événements Analytics | Décision en vigueur, à implémenter |
 | Validation des entrées et absence de journalisation brute | À implémenter |
-| Assainissement des rapports et du notebook historiques | Décision humaine requise, prévu en P2.3 |
-| Visibilité du dépôt et traitement des fichiers déjà publiés | Décision humaine requise avec Hamza |
+| Passage du dépôt distant en privé | Autorisé, exécution manuelle par le propriétaire et état non vérifié |
+| Réécriture de l'historique Git | Interdite par décision du groupe |
 
 ## 3. Principes directeurs
 
