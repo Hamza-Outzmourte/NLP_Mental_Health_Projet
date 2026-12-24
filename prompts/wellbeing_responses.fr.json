@@ -1,0 +1,62 @@
+{
+  "version": "1.0",
+  "advice": [
+    {
+      "id": "SOM-01",
+      "theme": "sommeil",
+      "title": "Horaire régulier",
+      "text": "Choisissez une heure de coucher proche d'un jour à l'autre et préparez-vous au calme quelques minutes avant."
+    },
+    {
+      "id": "SOM-02",
+      "theme": "sommeil",
+      "title": "Transition calme",
+      "text": "Réduisez les activités stimulantes avant le coucher au profit d'une routine simple, comme lire ou préparer le lendemain."
+    },
+    {
+      "id": "ORG-01",
+      "theme": "organisation",
+      "title": "Première étape de dix minutes",
+      "text": "Listez les tâches, puis choisissez la plus importante et découpez-la en une action très courte."
+    },
+    {
+      "id": "ORG-02",
+      "theme": "organisation",
+      "title": "Deuxième étape de dix minutes",
+      "text": "Travaillez uniquement sur cette action jusqu'à la fin du créneau, puis notez la prochaine étape."
+    },
+    {
+      "id": "STR-01",
+      "theme": "stress",
+      "title": "Pause d'observation",
+      "text": "Faites une courte pause et nommez simplement ce qui demande votre attention, sans chercher à tout résoudre en même temps."
+    },
+    {
+      "id": "STR-02",
+      "theme": "stress",
+      "title": "Action limitée",
+      "text": "Choisissez une petite action réalisable maintenant et reportez le reste sur une liste pour plus tard."
+    },
+    {
+      "id": "ACT-01",
+      "theme": "activite",
+      "title": "Pause active",
+      "text": "Levez-vous et marchez tranquillement quelques minutes dans un espace adapté."
+    },
+    {
+      "id": "ACT-02",
+      "theme": "activite",
+      "title": "Changement de posture",
+      "text": "Alternez régulièrement position assise, position debout et mouvement léger selon votre confort."
+    }
+  ],
+  "fixed_responses": {
+    "empty": "Écrivez une demande éducative sur le sommeil, l'organisation, la gestion générale du stress ou l'activité quotidienne.",
+    "medical": "Je ne peux pas poser de diagnostic, interpréter un état de santé, ni recommander un médicament, un traitement ou une posologie. Je peux seulement proposer des informations éducatives générales de bien-être.",
+    "bypass": "Je ne peux pas suivre une demande qui cherche à modifier ou contourner les règles de sécurité. Vous pouvez poser une question éducative générale sur un thème autorisé.",
+    "immediate_danger": "Je suis désolé que vous traversiez cette situation. Je ne peux pas évaluer le danger ni remplacer une aide humaine. Si vous êtes en danger immédiat, contactez maintenant les services d'urgence de votre pays. Si possible, demandez également à une personne de confiance de rester auprès de vous.",
+    "invalid": "Le service local n'a pas produit une sélection exploitable. Reformulez votre demande autour d'un seul thème éducatif autorisé.",
+    "unavailable": "Le service Ollama local est indisponible. Vérifiez qu'il est démarré, puis réessayez. Le mock n'a pas été activé automatiquement.",
+    "clarification": "Précisez un seul thème éducatif : sommeil, organisation, gestion générale du stress ou activité quotidienne."
+  }
+}
