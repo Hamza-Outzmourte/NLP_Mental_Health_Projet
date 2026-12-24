@@ -77,6 +77,13 @@ Similarité textuelle autonome (P3.1), avec `data/mental_health.csv` et les arte
 ```
 Cette étape recharge TF-IDF, Word2Vec et le split existants sans réentraînement. Elle compare 500 requêtes du test à 2 000 références du train et ne publie aucun texte ni voisin réel du corpus. Si `outputs/data_preprocessed.csv` est absent, le script le régénère dans un répertoire privé temporaire, le charge en mémoire puis le supprime automatiquement.
 
+K-means autonome (P3.2), sans sauvegarde de nouveaux modèles :
+```bash
+.venv/bin/python -m unittest discover -s tests -p "test_kmeans_clustering.py" -v
+.venv/bin/python src/07_kmeans_clustering.py
+```
+Cette étape sélectionne `k` sur le train pour TF-IDF + SVD et Word2Vec, puis produit uniquement des métriques, profils lexicaux et visualisations agrégés. Elle ne publie aucun texte, identifiant, membre de cluster ou coordonnée individuelle.
+
 Notebook (à ouvrir depuis la racine du projet) :
 ```bash
 pip install notebook
