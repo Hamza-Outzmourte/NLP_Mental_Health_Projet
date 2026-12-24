@@ -1,0 +1,3 @@
+temperature,generation_attempts,llm_generated,structured_valid,relevant,instruction_respected,cold_latency_seconds,warm_latency_median_seconds,all_latency_median_seconds,verdict
+0.3,4,4,4,4,4,7.745862,1.485339,1.571414,passed
+0.7,4,4,4,4,4,8.211142,1.369577,1.415024,passed
