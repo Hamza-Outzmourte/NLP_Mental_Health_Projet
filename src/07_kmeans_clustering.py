@@ -457,8 +457,7 @@ def _figure_profils(
 def main() -> None:
     debut_total = time.perf_counter()
     creer_dossiers()
-    nb_tests, duree_tests = executer_tests_unitaires()
-    log.info("Tests unitaires : %d réussis en %.2f s", nb_tests, duree_tests)
+    log.info("Tests unitaires non exécutés automatiquement ; utiliser la commande unittest dédiée.")
     controle_threads = threadpool_limits(limits=1)
     log.info("Calculs numériques limités à un thread pour la reproductibilité.")
 
@@ -692,7 +691,7 @@ La figure affiche des contours de densité et des centroïdes. Aucune coordonné
 TF-IDF utilise les deux premières composantes SVD ; Word2Vec utilise une PCA ajustée sur le train uniquement pour la visualisation.
 
 ## 9. Tests et intégrité
-- Tests `unittest` : **{nb_tests} réussis** en **{duree_tests:.2f} s**.
+- Les tests sont indépendants du calcul : `python -m unittest discover -s tests -p "test_kmeans_clustering.py" -v`.
 - Reproductibilité, sélection sans labels, absence d'ajustement sur le test, vecteurs nuls, tailles des clusters,
   métriques, stabilité, permutation des clusters et intégrité des artefacts sont contrôlés.
 - Aucun modèle K-means, SVD ou PCA n'est sauvegardé.

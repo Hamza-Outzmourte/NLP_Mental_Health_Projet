@@ -471,9 +471,7 @@ def main() -> None:
     creer_dossiers()
     verifier_tailles(NB_REFERENCES, NB_REQUETES)
     assurer_ressources_nltk(log)
-
-    nb_tests, duree_tests = executer_tests_unitaires()
-    log.info("Tests unitaires : %d réussis en %.2f s", nb_tests, duree_tests)
+    log.info("Tests unitaires non exécutés automatiquement ; utiliser la commande unittest dédiée.")
 
     empreintes_avant = {
         nom: empreinte_sha256(DOSSIER_MODELES / fichier) for nom, fichier in ARTEFACTS_REQUIS.items()
@@ -719,7 +717,7 @@ pas d'une preuve de supériorité générale. Les différences peuvent provenir 
 Word2Vec, des artefacts du corpus ou de l'échantillonnage.
 
 ## 8. Tests et intégrité
-- Tests `unittest` exécutés automatiquement : **{nb_tests}**, tous réussis en **{duree_tests:.2f} s**.
+- Les tests sont indépendants du calcul : `python -m unittest discover -s tests -p "test_text_similarity.py" -v`.
 - Calcul direct et par blocs comparés sur de petites matrices.
 - Équivalence dense/creux, vecteurs nuls, égalités, top-k excessif et banque invalide testés.
 - Sous-ensemble commun et reproductibilité des agrégats testés.

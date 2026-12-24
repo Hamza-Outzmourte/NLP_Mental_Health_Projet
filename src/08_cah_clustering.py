@@ -423,8 +423,7 @@ def _figure_comparaison(table: pd.DataFrame) -> None:
 def main() -> None:
     debut_total = time.perf_counter()
     creer_dossiers()
-    nb_tests, duree_tests = executer_tests_unitaires()
-    log.info("Tests CAH : %d réussis en %.2f s", nb_tests, duree_tests)
+    log.info("Tests unitaires non exécutés automatiquement ; utiliser la commande unittest dédiée.")
     controle_threads = threadpool_limits(limits=1)
 
     mod_sim = module_similarite()
@@ -646,7 +645,7 @@ Termes présents dans au moins 20 documents train et filtrés selon les règles 
 - Les résultats historiques P3.2 restent documentés séparément dans `07_kmeans_clustering.md` et ne sont pas remplacés.
 
 ## 10. Tests et intégrité
-- Tests CAH : **{nb_tests} réussis** en **{duree_tests:.2f} s**.
+- Les tests CAH sont indépendants du calcul : `python -m unittest discover -s tests -p "test_cah_clustering.py" -v`.
 - Les 37 tests P3.1/P3.2 sont exécutés séparément comme tests de non-régression.
 - Nombre réel de clusters, égalités, partitions dégénérées, échantillon sans labels, comparaison contrôlée,
   mémoire, autonomie et confidentialité sont vérifiés.
