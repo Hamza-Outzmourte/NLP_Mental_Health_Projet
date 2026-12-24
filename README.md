@@ -6,6 +6,19 @@ FST Marrakech · IRSI 3 · NLP & Web Analytics · Dr. Zineb BOUSBAA
 
 > Étude expérimentale de classification de textes : aucun diagnostic médical, aucun profilage individuel, aucun conseil médical automatisé.
 
+## Jeu de données
+Le projet utilise **Mental Health Corpus**, publié par **Reihaneh Namdari** en 2023 sur [Kaggle](https://www.kaggle.com/datasets/reihanenamdari/mental-health-corpus). Kaggle déclare la licence [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.fr) et désigne le dataset [`joangaes/depression`](https://huggingface.co/datasets/joangaes/depression) comme source.
+
+Le fichier local contient des textes en anglais et des labels binaires. Le pipeline supprime les doublons, nettoie les résidus HTML, URL et caractères non alphabétiques, effectue la tokenisation, filtre les stop words anglais en conservant les négations utiles, puis applique une lemmatisation WordNet. Les représentations BoW, TF-IDF et Word2Vec sont apprises après la séparation apprentissage/test.
+
+> **Avertissement de contenu.** Le corpus peut contenir des textes personnels relatifs à la détresse psychologique et à d'autres sujets sensibles. Il doit être traité localement et ne doit pas être utilisé pour évaluer une personne. Les méthodes de collecte, d'annotation, le consentement des auteurs des textes et la signification officielle exacte des labels ne sont pas documentés dans les sources accessibles.
+
+La licence déclarée par Kaggle ne garantit pas que tous les droits relatifs aux publications d'origine sont couverts. Les transformations appliquées par le pipeline sont documentées dans la [Data Card](docs/data_card.md).
+
+Documents du projet :
+- [Data Card du corpus](docs/data_card.md)
+- [Éthique et gouvernance des données](docs/ethics_and_data_governance.md)
+
 ## Installation
 Prérequis : Python 3.12 et git.
 
