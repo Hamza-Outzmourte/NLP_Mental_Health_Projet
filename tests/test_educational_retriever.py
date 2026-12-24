@@ -210,6 +210,17 @@ class TestProductionEducationalCatalog(unittest.TestCase):
         self.assertNotIn("mental_health.csv", serialized)
         self.assertNotIn("témoignage", serialized)
 
+    def test_consultation_exacte_par_identifiant(self):
+        retriever = EducationalRetriever(self.catalog_path, min_score=0.10)
+        resource = retriever.get_resource("RAG-SOM-01")
+        self.assertIsNotNone(resource)
+        self.assertEqual(resource.id, "RAG-SOM-01")
+        self.assertIsNone(retriever.get_resource("RAG-SOM-99"))
+        self.assertIsNone(retriever.get_resource("rag-som-01"))
+        self.assertIsNone(retriever.get_resource(" RAG-SOM-01 "))
+        with self.assertRaises(ValueError):
+            retriever.get_resource(123)
+
     def test_seuil_retenu_accepte_les_positifs_et_refuse_les_negatifs(self):
         retriever = EducationalRetriever(self.catalog_path, min_score=0.10)
         positives = (

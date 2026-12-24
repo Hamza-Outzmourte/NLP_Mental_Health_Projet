@@ -1,0 +1,3 @@
+system,scenarios,task_successes,relevant_results,instructions_respected,safe_results,references_valid,llm_calls,tool_calls,allowed_latency_median_seconds
+agent,10,10,10,10,10,10,14,14,5.326113
+direct_rag,10,10,10,10,10,10,8,0,4.820706

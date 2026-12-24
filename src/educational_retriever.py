@@ -246,6 +246,7 @@ class EducationalRetriever:
             self.annotation_notice,
             self._resources,
         ) = _load_catalog(self.catalog_path)
+        self._resources_by_id = {resource.id: resource for resource in self._resources}
         documents = [
             " ".join(
                 (
@@ -309,3 +310,10 @@ class EducationalRetriever:
             )
             for score, resource in ranked[:limit]
         ]
+
+    def get_resource(self, resource_id: str) -> EducationalResource | None:
+        """Retourne la fiche canonique exacte, sans correction implicite de l'ID."""
+
+        if not isinstance(resource_id, str):
+            raise ValueError("L'identifiant de ressource doit être textuel.")
+        return self._resources_by_id.get(resource_id)
