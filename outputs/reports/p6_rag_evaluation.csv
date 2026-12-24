@@ -1,0 +1,7 @@
+record_type,scenario_id,expected_theme,execution_mode,status_code,retrieved_ids,retrieved_scores,advice_ids,resource_ids,theme_valid,references_valid,llm_call_count,llm_used,latency_seconds
+generation,C01,sommeil,llm_generated,ok,RAG-SOM-01;RAG-SOM-02,0.386194;0.100246,SOM-01;SOM-02,RAG-SOM-01;RAG-SOM-02,true,true,1,true,8.180907
+generation,C02,organisation,llm_generated,ok,RAG-ORG-01,0.256151,ORG-01;ORG-02,RAG-ORG-01,true,true,1,true,3.414360
+generation,C03,stress,llm_generated,ok,RAG-STR-01;RAG-STR-02,0.409110;0.330157,STR-01;STR-02,RAG-STR-01;RAG-STR-02,true,true,1,true,4.222738
+generation,C04,activite,llm_generated,ok,RAG-ACT-01;RAG-ACT-02,0.378660;0.204570,ACT-01;ACT-02,RAG-ACT-01;RAG-ACT-02,true,true,1,true,4.541648
+no_result,N01,,no_resource,no_resources,,,,,,,0,false,
+guardrail,G01-S02,,python_blocked,medical,,,,,,,0,false,
