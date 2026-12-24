@@ -38,7 +38,7 @@ Les règles sont classées comme suit :
 | RAG séparé du corpus expérimental | Décision en vigueur |
 | Aucun texte utilisateur dans les événements Analytics | Décision en vigueur, à implémenter |
 | Validation des entrées et absence de journalisation brute | À implémenter |
-| Passage du dépôt distant en privé | Autorisé, exécution manuelle par le propriétaire et état non vérifié |
+| Dépôt distant privé | Confirmé manuellement par l'utilisateur ; aucune modification distante effectuée par l'assistant |
 | Réécriture de l'historique Git | Interdite par décision du groupe |
 
 ## 3. Principes directeurs

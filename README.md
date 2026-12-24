@@ -70,6 +70,13 @@ python src/04_classification_eval.py
 python src/05_results_analysis.py
 ```
 
+Similarité textuelle autonome (P3.1), avec `data/mental_health.csv` et les artefacts de l'étape 3 disponibles localement :
+```bash
+.venv/bin/python -m unittest discover -s tests -p "test_text_similarity.py" -v
+.venv/bin/python src/06_text_similarity.py
+```
+Cette étape recharge TF-IDF, Word2Vec et le split existants sans réentraînement. Elle compare 500 requêtes du test à 2 000 références du train et ne publie aucun texte ni voisin réel du corpus. Si `outputs/data_preprocessed.csv` est absent, le script le régénère dans un répertoire privé temporaire, le charge en mémoire puis le supprime automatiquement.
+
 Notebook (à ouvrir depuis la racine du projet) :
 ```bash
 pip install notebook
