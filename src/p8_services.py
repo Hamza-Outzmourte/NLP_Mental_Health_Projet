@@ -815,11 +815,3 @@ def load_experimental_results() -> dict[str, pd.DataFrame]:
             )
         results[name] = data
     return results
-
-
-ANALYTICS_PLACEHOLDER = (
-    {"event": "page_view", "fields": ("page",)},
-    {"event": "feature_run", "fields": ("feature", "mode", "status")},
-    {"event": "tool_call", "fields": ("tool_name", "status")},
-    {"event": "duration_bucket", "fields": ("feature", "bucket")},
-)

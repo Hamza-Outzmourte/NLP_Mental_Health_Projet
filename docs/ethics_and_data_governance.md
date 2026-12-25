@@ -242,13 +242,28 @@ Les statistiques de classe prédite ne doivent pas pouvoir être associées à u
 - label lié à une session persistante ;
 - données du corpus expérimental.
 
-### 12.3 Implémentation future
+### 12.3 Implémentation P9
 
-Avant l'intégration, un dictionnaire des événements devra définir pour chaque champ : finalité, type, durée de conservation, niveau d'agrégation et justification. SQLite stockera uniquement les champs autorisés. Le tableau de bord distinguera les statistiques d'usage de l'application des statistiques descriptives du corpus.
+Le dictionnaire d'événements est documenté dans [`docs/p9_web_analytics.md`](p9_web_analytics.md). SQLite stocke uniquement les champs autorisés dans `outputs/analytics/wta_analytics.sqlite3` avec des requêtes paramétrées, des listes blanches et une clé d'idempotence. La base, son WAL et son SHM sont exclus de Git.
+
+Mesures appliquées :
+
+- rétention maximale de 30 jours, appliquée lors de l'initialisation et des accès à la base ;
+- identifiant aléatoire porté uniquement par `session_start` pour compter les sessions ;
+- aucun identifiant de session sur les thèmes, ressources, outils ou évaluations ;
+- identifiant d'interaction limité au rattachement technique d'une exécution, de ses outils et de sa note ;
+- séparation obligatoire entre événements observés et synthétiques ;
+- séparation du mode Ollama réel et de la simulation de développement ;
+- durées de fonctionnalités arrondies à 100 ms ;
+- classes de durée uniquement pour les appels d'outils ;
+- classe prédite individuelle volontairement exclue de P9 ;
+- panne Analytics non bloquante pour les fonctions NLP et LLM.
+
+Un UUID temporaire limite le rapprochement, mais ne constitue pas une garantie d'anonymisation complète. Le tableau de bord distingue explicitement les statistiques d'usage de l'application des statistiques descriptives du corpus.
 
 ## 13. Minimisation des entrées et couche d'inférence
 
-La future couche d'inférence doit :
+La couche d'inférence locale doit continuer à :
 
 - traiter le texte en mémoire ;
 - refuser une chaîne vide ou constituée d'espaces ;
@@ -259,7 +274,7 @@ La future couche d'inférence doit :
 - charger uniquement les modèles locaux validés ;
 - retourner un message de limitation quand le modèle ne peut pas produire une sortie exploitable.
 
-Ces contrôles sont **à implémenter** pendant une tâche ultérieure ; ils ne sont pas encore présents dans le code.
+Ces contrôles sont présents dans les services P8. P9 ne conserve que leur code de résultat contrôlé et leur durée arrondie ; les entrées et sorties restent exclues de la base Analytics.
 
 ## 14. Journaux, exceptions et observabilité
 

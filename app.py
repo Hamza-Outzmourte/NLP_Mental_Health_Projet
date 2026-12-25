@@ -14,6 +14,7 @@ import streamlit as st
 
 from p8_pages import NAVIGATION, PAGE_RENDERERS, inject_global_style
 from p8_services import MODE_REAL, MODE_SIMULATION, OllamaHealth, check_ollama_health
+from p9_analytics import AnalyticsEvent, new_uid, safe_record_event, utc_now
 
 
 st.set_page_config(
@@ -36,6 +37,38 @@ def _sync_navigation_to_query() -> None:
     st.session_state["query_page_seen"] = selected
 
 
+def _record_navigation(page: str, mode: str) -> None:
+    """Collecte une session et un changement de page sans bloquer l'interface."""
+
+    session_id = st.session_state.get("analytics_session_id")
+    if session_id is None:
+        session_id = new_uid()
+        st.session_state["analytics_session_id"] = session_id
+        safe_record_event(
+            AnalyticsEvent(
+                event_uid=f"session:{session_id}",
+                occurred_at=utc_now(),
+                origin="observed",
+                event_name="session_start",
+                session_id=session_id,
+                execution_mode=mode,
+            )
+        )
+    if st.session_state.get("analytics_last_page") == page:
+        return
+    safe_record_event(
+        AnalyticsEvent(
+            event_uid=new_uid(),
+            occurred_at=utc_now(),
+            origin="observed",
+            event_name="page_view",
+            page=page,
+            execution_mode=mode,
+        )
+    )
+    st.session_state["analytics_last_page"] = page
+
+
 def _clear_backend_state() -> None:
     assistant = st.session_state.get("assistant_instance")
     if assistant is not None:
@@ -46,7 +79,10 @@ def _clear_backend_state() -> None:
         "assistant_messages",
         "assistant_input",
         "rag_result",
+        "rag_analytics_interaction",
         "agent_result",
+        "agent_analytics_interaction",
+        "assistant_analytics_interaction",
     ):
         st.session_state.pop(key, None)
 
@@ -109,6 +145,7 @@ with st.sidebar:
             "Application locale, éducative et expérimentale. Aucun diagnostic, profilage individuel ou conseil médical automatisé."
         )
     st.markdown("---")
-    st.caption("127.0.0.1 · télémétrie désactivée · aucune collecte Analytics")
+    st.caption("127.0.0.1 · télémétrie Streamlit désactivée · Analytics local minimisé")
 
+_record_navigation(page, mode)
 PAGE_RENDERERS[page](mode, health)

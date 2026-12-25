@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import tempfile
 import tomllib
 import unittest
 from unittest import mock
@@ -31,6 +32,14 @@ def radio_by_label(app, label):
 
 class TestP8StreamlitApp(unittest.TestCase):
     def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        environment = mock.patch.dict(
+            os.environ,
+            {"WTA_ANALYTICS_DB": str(Path(self.temporary.name) / "analytics.sqlite3")},
+        )
+        environment.start()
+        self.addCleanup(environment.stop)
         self.app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=20).run()
 
     def test_application_charge_en_mode_reel_avec_sept_pages(self):
@@ -71,15 +80,24 @@ class TestP8StreamlitApp(unittest.TestCase):
         self.assertIsNotNone(button_by_label(self.app, "Envoyer"))
         self.assertFalse(any(radio.label == "Mode d'exécution" for radio in self.app.radio))
 
-    def test_web_analytics_reste_un_placeholder(self):
+    def test_web_analytics_affiche_le_dashboard_p9(self):
         radio_by_label(self.app, "Navigation").set_value("Web Analytics").run()
-        info_values = [item.value for item in self.app.info]
-        self.assertTrue(any("collecte désactivée" in value for value in info_values))
+        markdown_values = [item.value for item in self.app.markdown]
+        self.assertTrue(any("P9 · Collecte, indicateurs et visualisation" in value for value in markdown_values))
+        self.assertFalse(any("collecte désactivée" in value for value in [item.value for item in self.app.info]))
 
 
 class TestP8DevelopmentSimulation(unittest.TestCase):
     def _app(self):
-        context = mock.patch.dict(os.environ, {"WTA_DEVELOPMENT_MODE": "simulation"})
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        context = mock.patch.dict(
+            os.environ,
+            {
+                "WTA_DEVELOPMENT_MODE": "simulation",
+                "WTA_ANALYTICS_DB": str(Path(temporary.name) / "analytics.sqlite3"),
+            },
+        )
         context.start()
         self.addCleanup(context.stop)
         return AppTest.from_file(str(ROOT / "app.py"), default_timeout=20).run()

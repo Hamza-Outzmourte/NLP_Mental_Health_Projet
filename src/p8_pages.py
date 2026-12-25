@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any, Callable
 
 import matplotlib.pyplot as plt
@@ -28,7 +29,6 @@ from p8_content import (
     WORD2VEC_STATS,
 )
 from p8_services import (
-    ANALYTICS_PLACEHOLDER,
     MODE_REAL,
     MODE_SIMULATION,
     AgentInteractionResult,
@@ -47,6 +47,16 @@ from p8_services import (
     run_p7_task,
     safe_agent_steps,
 )
+from p9_analytics import (
+    AnalyticsEvent,
+    new_uid,
+    outcome_from_code,
+    rounded_duration_ms,
+    safe_record_event,
+    safe_status_code,
+    utc_now,
+)
+from p9_dashboard import render_analytics_dashboard
 
 
 NAVIGATION = (
@@ -141,6 +151,9 @@ def inject_global_style() -> None:
         .wta-step strong { color: var(--wta-navy); }
         .wta-chip { display: inline-block; padding: .22rem .55rem; margin: .12rem; border-radius: 999px; background: var(--wta-blue-soft); color: var(--wta-navy); font-size: .78rem; font-weight: 700; }
         .wta-dev { padding: .55rem .75rem; background: #fff0c7; color: #6d4700; border: 1px solid #e6cc80; border-radius: 9px; font-weight: 700; }
+        .wta-source { padding: .72rem .9rem; margin: .25rem 0 .45rem; border-radius: 10px; font-size: .92rem; }
+        .wta-source-observed { background: var(--wta-green-soft); color: var(--wta-green-dark); border: 1px solid #afdccc; }
+        .wta-source-synthetic { background: #fff1cb; color: #6d4700; border: 1px solid #e6cc80; }
         div[data-testid="stMetric"] { background: #fff; border: 1px solid var(--wta-border); padding: .75rem .9rem; border-radius: 13px; box-shadow: 0 4px 12px rgba(21, 53, 77, .045); }
         div[data-testid="stMetric"] label, div[data-testid="stMetric"] [data-testid="stMetricValue"] { color: var(--wta-text); }
         [data-testid="stDataFrame"], [data-testid="stTable"] { background: #fff; border-radius: 10px; }
@@ -198,6 +211,137 @@ def _friendly_error(error: P8ServiceError) -> None:
     st.caption(f"Code technique contrôlé : {error.code}")
 
 
+def _record_feature_run(
+    feature: str,
+    mode: str,
+    code: str,
+    duration_seconds: float,
+    *,
+    theme: str | None = None,
+) -> dict[str, str]:
+    """Projette un résultat métier vers des métadonnées Analytics minimales."""
+
+    interaction_id = new_uid()
+    safe_record_event(
+        AnalyticsEvent(
+            event_uid=f"{interaction_id}:run",
+            occurred_at=utc_now(),
+            origin="observed",
+            event_name="feature_run",
+            interaction_id=interaction_id,
+            feature=feature,
+            execution_mode=mode,
+            outcome=outcome_from_code(code),
+            status_code=safe_status_code(code),
+            theme=theme,
+            duration_ms=rounded_duration_ms(duration_seconds),
+        )
+    )
+    return {"id": interaction_id, "feature": feature, "mode": mode}
+
+
+def _record_agent_tools(interaction: dict[str, str], result: Any) -> None:
+    for step in safe_agent_steps(result):
+        if step["event"] != "tool_call" or not step["tool_name"]:
+            continue
+        status = "success" if step["status"] == "success" else "failed"
+        safe_record_event(
+            AnalyticsEvent(
+                event_uid=f"{interaction['id']}:tool:{step['step']}",
+                occurred_at=utc_now(),
+                origin="observed",
+                event_name="tool_call",
+                interaction_id=interaction["id"],
+                execution_mode=interaction["mode"],
+                outcome="success" if status == "success" else "technical_error",
+                status_code=safe_status_code(step["error_code"] or status),
+                tool_name=step["tool_name"],
+                duration_bucket=step["duration_bucket"],
+            )
+        )
+
+
+def _feedback_widget(interaction: dict[str, str] | None, *, key_prefix: str) -> None:
+    if not interaction:
+        return
+    interaction_id = interaction["id"]
+    recorded_key = f"analytics_feedback_recorded_{interaction_id}"
+    if st.session_state.get(recorded_key):
+        st.success("Évaluation enregistrée localement, sans commentaire libre.")
+        return
+    with st.form(f"{key_prefix}_feedback_{interaction_id}"):
+        rating = st.radio(
+            "Évaluez cette interaction",
+            (1, 2, 3, 4, 5),
+            index=None,
+            horizontal=True,
+            key=f"{key_prefix}_rating_{interaction_id}",
+        )
+        submitted = st.form_submit_button("Enregistrer l'évaluation")
+    if submitted:
+        if rating is None:
+            st.warning("Choisissez une note de 1 à 5.")
+            return
+        recorded = safe_record_event(
+            AnalyticsEvent(
+                event_uid=f"{interaction_id}:feedback",
+                occurred_at=utc_now(),
+                origin="observed",
+                event_name="feedback",
+                interaction_id=interaction_id,
+                feature=interaction["feature"],
+                execution_mode=interaction["mode"],
+                rating=int(rating),
+            )
+        )
+        if recorded:
+            st.session_state[recorded_key] = True
+            st.success("Évaluation enregistrée localement.")
+        else:
+            st.warning("L'évaluation n'a pas pu être enregistrée. La fonctionnalité reste disponible.")
+
+
+def _resource_consultation(
+    *,
+    interaction: dict[str, str] | None,
+    resource_id: str,
+    theme: str,
+    title: str,
+    source_url: str,
+    key_prefix: str,
+) -> None:
+    if not interaction:
+        st.markdown(f"- [{title}]({source_url})")
+        return
+    state_key = f"analytics_resource_viewed_{interaction['id']}_{resource_id}"
+    columns = st.columns([2.8, 1.2])
+    columns[0].markdown(f"**{title}**  \n`{resource_id}`")
+    if columns[1].button(
+        "Consulter la ressource",
+        key=f"{key_prefix}_{interaction['id']}_{resource_id}",
+        width="stretch",
+    ):
+        recorded = safe_record_event(
+            AnalyticsEvent(
+                event_uid=f"{interaction['id']}:resource:{resource_id}",
+                occurred_at=utc_now(),
+                origin="observed",
+                event_name="resource_view",
+                interaction_id=interaction["id"],
+                execution_mode=interaction["mode"],
+                theme=theme,
+                resource_id=resource_id,
+            )
+        )
+        if recorded or st.session_state.get(state_key):
+            st.session_state[state_key] = True
+        else:
+            st.warning("La consultation n'a pas pu être comptabilisée, mais le lien reste accessible.")
+            st.session_state[state_key] = True
+    if st.session_state.get(state_key):
+        st.link_button(f"Ouvrir la référence externe — {title}", source_url)
+
+
 def render_overview(mode: str, health: OllamaHealth) -> None:
     _hero(
         "Wellbeing Text Analytics",
@@ -227,7 +371,7 @@ def render_overview(mode: str, health: OllamaHealth) -> None:
             ("Recherche documentaire", "TF-IDF local, scores, conseils et références cliquables."),
             ("Agent à outils", "Recherche ou consultation directe, étapes validées et fiche professionnelle."),
             ("Expériences LLM", "Prompts, températures, échecs initiaux et correction de l'agent."),
-            ("Web Analytics", "Emplacement P9 clairement séparé des statistiques du corpus."),
+            ("Web Analytics", "Collecte minimisée, KPI calculés depuis SQLite et dashboard interactif P9."),
         ],
         columns=3,
     )
@@ -239,7 +383,7 @@ def render_overview(mode: str, health: OllamaHealth) -> None:
     cols[2].metric("RAG réel", "4 / 4")
     cols[3].metric("Agent natif — global", "10 / 10")
     st.caption("Les 10 réussites de l'agent comprennent 8 tâches éducatives autorisées et 2 blocages sensibles corrects.")
-    st.caption("P9 et la synthèse bibliographique finale restent des phases distinctes à terminer avant la soutenance complète.")
+    st.caption("P9 collecte désormais des métadonnées d'usage minimisées ; P10 et la synthèse bibliographique finale restent distincts.")
 
 
 def render_corpus_nlp(mode: str, health: OllamaHealth) -> None:
@@ -374,7 +518,7 @@ def _plot_confusion(row: pd.Series) -> plt.Figure:
 
 
 def render_text_mining(mode: str, health: OllamaHealth) -> None:
-    del mode, health
+    del health
     _hero(
         "Modélisation classique et non supervisée",
         "Text Mining",
@@ -405,13 +549,26 @@ def render_text_mining(mode: str, health: OllamaHealth) -> None:
             submitted = st.form_submit_button("Analyser le texte", type="primary")
         if submitted:
             _drop_state("classification_free_result")
+            started = time.perf_counter()
             try:
                 with st.spinner("Prétraitement, vectorisation TF-IDF et classification…"):
                     st.session_state["classification_free_result"] = classify_experimental_text(
                         text,
                         confirmed_non_personal=confirmed,
                     )
+                _record_feature_run(
+                    "classification",
+                    mode,
+                    "ok",
+                    time.perf_counter() - started,
+                )
             except P8ServiceError as exc:
+                _record_feature_run(
+                    "classification",
+                    mode,
+                    exc.code,
+                    time.perf_counter() - started,
+                )
                 _friendly_error(exc)
         result = st.session_state.get("classification_free_result")
         if result is not None:
@@ -514,7 +671,13 @@ def _reset_assistant() -> None:
     assistant = st.session_state.get("assistant_instance")
     if assistant is not None:
         assistant.clear_history()
-    _drop_state("assistant_instance", "assistant_instance_mode", "assistant_messages", "assistant_input")
+    _drop_state(
+        "assistant_instance",
+        "assistant_instance_mode",
+        "assistant_messages",
+        "assistant_input",
+        "assistant_analytics_interaction",
+    )
 
 
 def _render_prompt_temperature_results() -> None:
@@ -583,10 +746,18 @@ def render_assistant(mode: str, health: OllamaHealth) -> None:
                 disabled=_llm_disabled(mode, health) or turns >= 2,
             )
         if submitted:
+            started = time.perf_counter()
             try:
                 normalized = normalize_free_text(user_text, field_name="message")
                 with st.spinner("Réponse locale en cours…"):
                     reply = answer_p5(assistant, normalized)
+                interaction = _record_feature_run(
+                    "assistant",
+                    mode,
+                    reply.code,
+                    time.perf_counter() - started,
+                )
+                st.session_state["assistant_analytics_interaction"] = interaction
                 messages.extend(
                     [
                         {"role": "user", "content": normalized},
@@ -596,15 +767,30 @@ def render_assistant(mode: str, health: OllamaHealth) -> None:
                 st.session_state["assistant_messages"] = messages[-4:]
                 st.rerun()
             except P8ServiceError as exc:
+                _record_feature_run(
+                    "assistant",
+                    mode,
+                    exc.code,
+                    time.perf_counter() - started,
+                )
                 _friendly_error(exc)
         if turns >= 2:
             st.info("La limite de deux tours est atteinte. Réinitialisez la conversation pour continuer.")
-        st.caption("Historique en mémoire de session uniquement · aucune écriture disque · aucun Analytics")
+        _feedback_widget(
+            st.session_state.get("assistant_analytics_interaction"),
+            key_prefix="assistant",
+        )
+        st.caption(
+            "Historique en mémoire de session uniquement · Analytics limité aux métadonnées techniques et à la note discrète"
+        )
     with tabs[1]:
         _render_prompt_temperature_results()
 
 
-def _rag_result(result: RAGInteractionResult) -> None:
+def _rag_result(
+    result: RAGInteractionResult,
+    interaction: dict[str, str] | None,
+) -> None:
     st.markdown("### Ressources récupérées")
     if result.candidates:
         frame = pd.DataFrame(
@@ -630,7 +816,14 @@ def _rag_result(result: RAGInteractionResult) -> None:
         for resource_id in result.reply.resource_ids:
             candidate = lookup.get(resource_id)
             if candidate:
-                st.markdown(f"- [{candidate.title}]({candidate.source_url}) — {candidate.publisher}")
+                _resource_consultation(
+                    interaction=interaction,
+                    resource_id=candidate.resource_id,
+                    theme=candidate.theme,
+                    title=candidate.title,
+                    source_url=candidate.source_url,
+                    key_prefix="rag_resource",
+                )
 
 
 def _render_reply(text: str, code: str, duration: float | None = None) -> None:
@@ -662,7 +855,7 @@ def render_rag(mode: str, health: OllamaHealth) -> None:
         for column, (label, suggestion) in zip(suggestions, RAG_SUGGESTIONS):
             if column.button(label, key=f"rag_suggestion_{abs(hash(suggestion))}", width="stretch"):
                 st.session_state["rag_input"] = suggestion
-                _drop_state("rag_result")
+                _drop_state("rag_result", "rag_analytics_interaction")
         with st.form("rag_free_form"):
             query = st.text_area(
                 "Rechercher des ressources",
@@ -677,15 +870,32 @@ def render_rag(mode: str, health: OllamaHealth) -> None:
                 disabled=_llm_disabled(mode, health),
             )
         if submitted:
-            _drop_state("rag_result")
+            _drop_state("rag_result", "rag_analytics_interaction")
+            started = time.perf_counter()
             try:
                 with st.spinner("Recherche TF-IDF et sélection des références…"):
-                    st.session_state["rag_result"] = run_p6_query(mode, query)
+                    result = run_p6_query(mode, query)
+                st.session_state["rag_result"] = result
+                st.session_state["rag_analytics_interaction"] = _record_feature_run(
+                    "rag_search",
+                    mode,
+                    result.reply.code,
+                    time.perf_counter() - started,
+                    theme=result.reply.theme,
+                )
             except P8ServiceError as exc:
+                _record_feature_run(
+                    "rag_search",
+                    mode,
+                    exc.code,
+                    time.perf_counter() - started,
+                )
                 _friendly_error(exc)
         result = st.session_state.get("rag_result")
         if result is not None:
-            _rag_result(result)
+            interaction = st.session_state.get("rag_analytics_interaction")
+            _rag_result(result, interaction)
+            _feedback_widget(interaction, key_prefix="rag")
         st.caption("La même recherche TF-IDF alimente l'affichage et la réponse ; aucune seconde recherche indépendante.")
     with tabs[1]:
         cols = st.columns(4)
@@ -794,7 +1004,7 @@ def render_agent(mode: str, health: OllamaHealth) -> None:
         for column, (label, suggestion) in zip(suggestions, AGENT_SUGGESTIONS):
             if column.button(label, key=f"agent_suggestion_{abs(hash(suggestion))}", width="stretch"):
                 st.session_state["agent_input"] = suggestion
-                _drop_state("agent_result")
+                _drop_state("agent_result", "agent_analytics_interaction")
         with st.form("agent_free_form"):
             task = st.text_area(
                 "Tâche éducative",
@@ -809,13 +1019,31 @@ def render_agent(mode: str, health: OllamaHealth) -> None:
                 disabled=_llm_disabled(mode, health),
             )
         if submitted:
-            _drop_state("agent_result")
+            _drop_state("agent_result", "agent_analytics_interaction")
+            started = time.perf_counter()
             try:
                 with st.spinner("Planification, outils locaux et vérification…"):
-                    st.session_state["agent_result"] = run_p7_task(mode, task)
+                    interaction_result = run_p7_task(mode, task)
+                st.session_state["agent_result"] = interaction_result
+                interaction = _record_feature_run(
+                    "agent",
+                    mode,
+                    interaction_result.result.code,
+                    time.perf_counter() - started,
+                    theme=interaction_result.result.theme,
+                )
+                st.session_state["agent_analytics_interaction"] = interaction
+                _record_agent_tools(interaction, interaction_result.result)
             except P8ServiceError as exc:
+                _record_feature_run(
+                    "agent",
+                    mode,
+                    exc.code,
+                    time.perf_counter() - started,
+                )
                 _friendly_error(exc)
         interaction = st.session_state.get("agent_result")
+        analytics_interaction = st.session_state.get("agent_analytics_interaction")
         if interaction is not None:
             result = interaction.result
             metrics = st.columns(4)
@@ -829,35 +1057,24 @@ def render_agent(mode: str, health: OllamaHealth) -> None:
             if interaction.objective:
                 st.markdown(f'<div class="wta-note"><strong>Objectif :</strong> {interaction.objective}</div>', unsafe_allow_html=True)
             _render_reply(result.text, result.code, None)
-            if interaction.resource_url:
-                st.link_button(
-                    f"Ouvrir la référence — {interaction.resource_title}",
-                    interaction.resource_url,
+            if interaction.resource_url and interaction.resource_title and result.resource_ids and result.theme:
+                _resource_consultation(
+                    interaction=analytics_interaction,
+                    resource_id=result.resource_ids[0],
+                    theme=result.theme,
+                    title=interaction.resource_title,
+                    source_url=interaction.resource_url,
+                    key_prefix="agent_resource",
                 )
+            _feedback_widget(analytics_interaction, key_prefix="agent")
         st.caption("Les étapes affichées proviennent de la trace minimisée. Aucun raisonnement interne ou prompt n'est exposé.")
     with tabs[1]:
         _agent_evaluation()
 
 
 def render_analytics(mode: str, health: OllamaHealth) -> None:
-    del mode, health
-    _hero(
-        "Phase suivante — non implémentée en P8",
-        "Web Analytics",
-        "P9 ajoutera une collecte anonyme, des indicateurs d'usage et un tableau de bord. Aucune donnée d'utilisation n'est enregistrée actuellement.",
-    )
-    st.info("Statut : emplacement préparé, collecte désactivée.")
-    objectives = st.columns(3)
-    objectives[0].markdown('<div class="wta-card"><h3>Usage</h3><p>Pages, fonctionnalités et statuts techniques.</p></div>', unsafe_allow_html=True)
-    objectives[1].markdown('<div class="wta-card"><h3>Ressources</h3><p>Popularité des thèmes et références consultées.</p></div>', unsafe_allow_html=True)
-    objectives[2].markdown('<div class="wta-card"><h3>Agent</h3><p>Lancements, outils appelés et évaluations utilisateur.</p></div>', unsafe_allow_html=True)
-    rows = [
-        {"Événement futur": item["event"], "Champs minimaux": ", ".join(item["fields"])}
-        for item in ANALYTICS_PLACEHOLDER
-    ]
-    st.dataframe(rows, width="stretch", hide_index=True)
-    st.warning("Les statistiques du corpus présentées dans les pages NLP ne sont pas des statistiques Web Analytics.")
-    st.markdown('<div class="wta-note"><strong>Données interdites :</strong> texte, prompt, réponse complète, IP, user-agent complet, embedding et label lié à une session persistante.</div>', unsafe_allow_html=True)
+    del health
+    render_analytics_dashboard(mode)
 
 
 PAGE_RENDERERS: dict[str, Callable[[str, OllamaHealth], None]] = {

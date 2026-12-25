@@ -20,3 +20,8 @@ archive/
 # Fichiers volumineux régénérés par le pipeline (python main.py)
 outputs/models/
 outputs/data_preprocessed.csv
+
+# Web Analytics locale P9 (événements observés et synthétiques)
+outputs/analytics/wta_analytics.sqlite3
+outputs/analytics/wta_analytics.sqlite3-wal
+outputs/analytics/wta_analytics.sqlite3-shm

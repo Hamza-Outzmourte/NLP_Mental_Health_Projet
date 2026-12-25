@@ -1,4 +1,4 @@
-# P8 — Application web locale Wellbeing Text Analytics
+# P8–P9 — Application web locale Wellbeing Text Analytics
 
 ## Objectif
 
@@ -41,7 +41,7 @@ Un avertissement visible l'identifie explicitement.
 
 Streamlit ne fournit pas une garantie contre les extensions ou transformations du navigateur, mais les sept pages ont été vérifiées dans Firefox headless à 1920 × 1080 avec la configuration claire imposée.
 
-Aucune saisie n'est écrite sur disque, envoyée à une API externe, placée dans le cache ou collectée par Analytics. L'historique de l'assistant reste en mémoire de session, limité à deux tours et réinitialisable.
+Les saisies restent traitées en mémoire et ne sont jamais stockées. P9 enregistre uniquement des métadonnées énumérées : navigation, fonction, issue contrôlée, thème, ressource, outil, durée arrondie et note discrète. Aucun texte, prompt, réponse, IP, embedding ou classe prédite individuelle n'entre dans SQLite. L'historique de l'assistant reste en mémoire de session, limité à deux tours et réinitialisable.
 
 ## Pages
 
@@ -120,7 +120,18 @@ Aucun raisonnement interne, prompt, réponse brute ou `run_id` n'est affiché.
 
 ### Web Analytics
 
-Placeholder P9 uniquement. Aucune collecte ou base SQLite. La page distingue les futures statistiques d'usage des statistiques descriptives du corpus.
+P9 remplace le placeholder par un dashboard calculé depuis SQLite :
+
+- collecte dédupliquée des sessions, pages et fonctionnalités ;
+- recherches, consultations explicites, thèmes et titres des ressources ;
+- agent, issues détaillées et deux outils locaux ;
+- évaluations de 1 à 5 et satisfaction `N/D` sans note ;
+- filtres par période, provenance et mode d'exécution ;
+- trois onglets : Vue générale, Ressources & thématiques, Agent LLM & satisfaction ;
+- séparation stricte de la collecte réelle et des événements synthétiques ;
+- rétention locale de 30 jours.
+
+Les détails du schéma, des événements et des formules figurent dans [`p9_web_analytics.md`](p9_web_analytics.md).
 
 ## Résultats réels de validation P8
 
@@ -140,6 +151,10 @@ Budget annoncé : six générations Ollama, sans relance automatique.
 
 Les phrases exactes et le discours de soutenance figurent dans `docs/p8_demo_scenario.md`.
 
+## Validation réelle P9
+
+Le protocole P9 a consommé exactement trois générations Ollama : une recherche RAG et un agent à deux appels LLM, sans relance. SQLite a enregistré 1 session, 4 pages, 2 interactions, 1 consultation explicite, les 2 outils, une note 5/5 et aucune erreur. Les durées Analytics bout en bout sont 9,3 s pour le RAG et 6,9 s pour l'agent. Un audit direct confirme que les phrases saisies ne sont pas présentes dans la base.
+
 ## Tests
 
 ```bash
@@ -148,17 +163,18 @@ Les phrases exactes et le discours de soutenance figurent dans `docs/p8_demo_sce
 ./.venv/bin/python -m pip check
 ```
 
-Résultats :
+Résultats historiques P8 et validation P9 :
 
 - tests P8 ciblés : **30/30 réussis** ;
+- tests P9 ciblés : **16/16 réussis** ;
 - prétraitement linguistique partagé avec le pipeline NLP ;
-- régression complète : **169/169 réussis en 7,228 s** ;
+- régression complète après P9 : **185/185 réussis** ;
 - compilation Python réussie ;
 - `pip check` réussi ;
 - Streamlit 1.69.0 ;
-- ports 8501 et 11434 libérés après validation.
+- processus de capture et port 8501 libérés après validation.
 
-Les tests couvrent les sept pages, le thème clair, la classification libre, les labels, le pipeline de prétraitement linguistique, la conversation, le reset, le RAG libre, les scores, les deux parcours agent, les garde-fous, les mocks de développement et l'absence de fallback.
+Les tests P9 couvrent en plus SQLite, les listes blanches, la rétention, les KPI et leurs dénominateurs, la séparation des provenances et modes, l'idempotence, les filtres, les reruns, les consultations, les outils, les évaluations, l'absence de texte brut et la panne non bloquante de la base.
 
 ## Captures Full HD
 
@@ -168,7 +184,10 @@ Les tests couvrent les sept pages, le thème clair, la classification libre, les
 - `outputs/figures/p8_assistant.png`
 - `outputs/figures/p8_rag.png`
 - `outputs/figures/p8_agent.png`
-- `outputs/figures/p8_web_analytics.png`
+- `outputs/figures/p8_web_analytics.png` — placeholder historique P8 ;
+- `outputs/figures/p9_dashboard_vue_generale.png` ;
+- `outputs/figures/p9_dashboard_ressources.png` ;
+- `outputs/figures/p9_dashboard_agent.png`.
 
 Les captures ont été réalisées avec Firefox headless et Geckodriver à une fenêtre 1920 × 1080. La surface de page capturée mesure 1920 × 994 après les éléments de fenêtre.
 
@@ -182,7 +201,8 @@ Les captures ont été réalisées avec Firefox headless et Geckodriver à une f
 - seulement huit références RAG ;
 - résultats LLM issus de petits échantillons ;
 - latences agent/RAG mesurées dans des sessions différentes ;
-- Web Analytics non implémenté avant P9 ;
+- Web Analytics limité à des métadonnées locales et à de faibles volumes de démonstration ;
+- une consultation Analytics mesure l'action interne, pas l'ouverture du site externe ;
 - application non validée pour un usage public ou médical.
 
 ## Traçabilité de l'aide IA

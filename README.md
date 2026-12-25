@@ -25,6 +25,8 @@ Les modèles sont générés localement dans `outputs/models/` et les prédictio
 Documents :
 - [Data Card du corpus](docs/data_card.md)
 - [Éthique et gouvernance des données](docs/ethics_and_data_governance.md)
+- [Application locale P8–P9](docs/p8_local_app.md)
+- [Web Analytics P9](docs/p9_web_analytics.md)
 
 ## Installation
 Prérequis : Python 3.12 et Git.
@@ -104,6 +106,34 @@ python src/07_kmeans_clustering.py
 python src/08_cah_clustering.py
 ```
 
+## Application locale et Web Analytics
+
+Démarrer Ollama dans un premier terminal :
+
+```bash
+"$HOME/.local/share/wellbeing-text-analytics/ollama/serve"
+```
+
+Préparer le lot synthétique P9, déterministe et idempotent :
+
+```bash
+./.venv/bin/python scripts/generate_p9_demo_events.py --days 14 --seed 7
+```
+
+Démarrer Streamlit dans un second terminal :
+
+```bash
+./.venv/bin/streamlit run app.py \
+  --server.address 127.0.0.1 \
+  --server.port 8501 \
+  --browser.gatherUsageStats false \
+  --server.headless true
+```
+
+URL locale : <http://127.0.0.1:8501>
+
+La page Web Analytics calcule les KPI depuis une base SQLite locale. Elle sépare la collecte réelle des événements synthétiques et le mode Ollama réel de la simulation de développement. La base et ses fichiers auxiliaires sont ignorés par Git. Aucun texte, prompt, réponse, IP, embedding ou classe prédite individuelle n'est enregistré.
+
 ## Tests
 
 Les tests sont indépendants des entraînements et ne sont pas lancés automatiquement par les scripts :
@@ -112,13 +142,15 @@ Les tests sont indépendants des entraînements et ne sont pas lancés automatiq
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-Suites disponibles :
-- `test_text_similarity.py` ;
-- `test_kmeans_clustering.py` ;
-- `test_cah_clustering.py` ;
-- `test_pipeline_integration.py`.
+Suites principales :
+- NLP et Text Mining : similarité, K-means, CAH et intégration du pipeline ;
+- P5–P7 : client local, garde-fous, RAG et agent ;
+- P8 : services et interface Streamlit ;
+- P9 : SQLite, KPI, rétention, confidentialité, générateur et dashboard.
 
-Les quatre suites contiennent actuellement **63 tests** (21 similarité, 16 K-means, 18 CAH et 8 intégration).
+Les tests P9 utilisent une base temporaire et le mock de développement. Ils ne lancent aucune génération Ollama.
+
+Validation finale P9 : **16/16 tests ciblés** et **185/185 tests de régression** réussis ; `pip check` ne signale aucune dépendance cassée.
 
 ## Notebook
 
