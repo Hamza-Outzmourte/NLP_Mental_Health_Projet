@@ -261,6 +261,12 @@ Mesures appliquées :
 
 Un UUID temporaire limite le rapprochement, mais ne constitue pas une garantie d'anonymisation complète. Le tableau de bord distingue explicitement les statistiques d'usage de l'application des statistiques descriptives du corpus.
 
+### 12.4 Évaluation comparative P10
+
+P10 traite les 100 textes sélectionnés uniquement en mémoire et localement. Le manifeste et les résultats individuels minimisés restent sous `outputs/private/p10/`, ignoré par Git. Ils ne contiennent aucun texte, mais associent des identifiants, labels et prédictions nécessaires au contrôle de reproductibilité.
+
+Les fichiers suivis contiennent uniquement des agrégats, des empreintes d'artefacts, des paramètres techniques et des figures sans exemple individuel. Le prompt, les corps de requête et les réponses brutes ne sont pas journalisés. Web Analytics ne reçoit aucun texte, label individuel ou résultat P10. L'application charge uniquement les rapports agrégés et ne peut pas déclencher les 100 générations.
+
 ## 13. Minimisation des entrées et couche d'inférence
 
 La couche d'inférence locale doit continuer à :

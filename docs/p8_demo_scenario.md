@@ -308,6 +308,56 @@ Le protocole a utilisé exactement trois générations : une pour le RAG et deux
 - dashboard réel après actualisation : 4 pages vues, 1 session, 2 interactions, 1 recherche, 1 consultation, 1 lancement agent, réussite autorisée 100 %, 2 appels d'outils, satisfaction 5,00/5 et taux d'erreur 0 % ;
 - audit SQLite : aucune phrase saisie n'est présente dans les événements.
 
+## 11. Comparaison Text Mining et LLM
+
+**Page :** Text Mining
+
+**Onglet :** Comparaison Text Mining et LLM
+
+**À montrer :**
+
+- même échantillon stratifié de 100 textes, classes 51/49, `random_state=42` ;
+- aucun réentraînement du modèle classique ;
+- exactement 100 appels Qwen, un par document, sans retry ;
+- aucune troncature et 100/100 sorties JSON valides ;
+- cartes Accuracy et F1 macro ;
+- graphique comparatif ;
+- matrices de confusion ;
+- latences en échelle logarithmique ;
+- résultats historiques séparés.
+
+**Résultats réellement observés :**
+
+| Système | Accuracy | F1 macro |
+|---|---:|---:|
+| TF-IDF + régression logistique | 0,9100 | 0,9100 |
+| Qwen3 1.7B | 0,7400 | 0,7362 |
+
+Matrices :
+
+- classique : 46/51 textes Positifs et 45/49 Négatifs correctement classés ;
+- Qwen : 43/51 Positifs et 31/49 Négatifs correctement classés ;
+- sortie invalide ou erreur : 0/100.
+
+Comparaison appariée :
+
+- corrects pour les deux : 71 ;
+- correct uniquement pour le classique : 20 ;
+- correct uniquement pour Qwen : 3 ;
+- incorrects pour les deux : 6 ;
+- test exact de McNemar : p = 0,000488.
+
+Latences :
+
+- classique : médiane environ 0,746 ms, après un premier appel de 2,456 s lié à l'initialisation linguistique ;
+- Qwen : médiane 0,878 s, premier appel 4,154 s, total 123,171 s.
+
+**Explication orale :**
+
+> Sur cet échantillon figé, le classifieur classique concorde davantage avec les labels historiques et répond beaucoup plus vite. Cela ne démontre pas une supériorité générale du Text Mining : il a été entraîné directement sur cette convention, tandis que Qwen est utilisé en zéro-shot avec une définition opérationnelle. La provenance et la définition officielle des labels restent incomplètement documentées. Ces résultats concernent des textes et n'ont aucune portée diagnostique.
+
+**Point de vigilance :** ne pas comparer directement le score historique sur 5 594 textes au score Qwen sur 100. La comparaison scientifique principale utilise uniquement les 100 documents communs.
+
 ## Fin de démonstration
 
 Rappeler :

@@ -25,3 +25,6 @@ outputs/data_preprocessed.csv
 outputs/analytics/wta_analytics.sqlite3
 outputs/analytics/wta_analytics.sqlite3-wal
 outputs/analytics/wta_analytics.sqlite3-shm
+
+# P10 : manifeste et prédictions individuelles locales
+outputs/private/p10/

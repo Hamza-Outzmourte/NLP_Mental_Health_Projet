@@ -1,0 +1,5 @@
+status,count,rate
+valid,100,1.0
+invalid_output,0,0.0
+technical_error,0,0.0
+context_error,0,0.0

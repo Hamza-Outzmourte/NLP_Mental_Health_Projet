@@ -1,0 +1,2 @@
+n,both_correct,classic_only_correct,qwen_only_correct,both_incorrect,mcnemar_exact_pvalue
+100,71,20,3,6,0.00048828125

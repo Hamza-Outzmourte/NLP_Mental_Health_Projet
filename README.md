@@ -27,6 +27,7 @@ Documents :
 - [Éthique et gouvernance des données](docs/ethics_and_data_governance.md)
 - [Application locale P8–P9](docs/p8_local_app.md)
 - [Web Analytics P9](docs/p9_web_analytics.md)
+- [Comparaison Text Mining et LLM P10](docs/p10_classical_vs_llm.md)
 
 ## Installation
 Prérequis : Python 3.12 et Git.
@@ -134,6 +135,25 @@ URL locale : <http://127.0.0.1:8501>
 
 La page Web Analytics calcule les KPI depuis une base SQLite locale. Elle sépare la collecte réelle des événements synthétiques et le mode Ollama réel de la simulation de développement. La base et ses fichiers auxiliaires sont ignorés par Git. Aucun texte, prompt, réponse, IP, embedding ou classe prédite individuelle n'est enregistré.
 
+## Comparaison Text Mining et LLM — P10
+
+P10 compare le meilleur système classique, TF-IDF + régression logistique, avec Qwen3 1.7B sur un échantillon commun de 100 textes du jeu de test historique. Aucun modèle n'est réentraîné.
+
+```bash
+# Préparation déterministe, sans génération
+./.venv/bin/python src/p10_classical_llm_comparison.py prepare
+
+# Exécution locale : au plus une tentative par identifiant
+./.venv/bin/python src/p10_classical_llm_comparison.py run
+
+# Reconstruction des agrégats sans appel Ollama
+./.venv/bin/python src/p10_classical_llm_comparison.py summarize
+```
+
+Le manifeste et les prédictions individuelles restent dans `outputs/private/p10/`, ignoré par Git. Les rapports suivis sont uniquement agrégés. La convention `0 = Positif, 1 = Négatif` est opérationnelle au projet ; elle n'est ni une définition clinique vérifiée ni un diagnostic.
+
+Résultats sur l'échantillon commun : accuracy 0,9100 et F1 macro 0,9100 pour le modèle classique ; accuracy 0,7400 et F1 macro 0,7362 pour Qwen3. Les 100 sorties Qwen sont valides. Ces résultats portent sur un seul échantillon de 100 textes et ne démontrent aucune supériorité générale.
+
 ## Tests
 
 Les tests sont indépendants des entraînements et ne sont pas lancés automatiquement par les scripts :
@@ -146,11 +166,12 @@ Suites principales :
 - NLP et Text Mining : similarité, K-means, CAH et intégration du pipeline ;
 - P5–P7 : client local, garde-fous, RAG et agent ;
 - P8 : services et interface Streamlit ;
-- P9 : SQLite, KPI, rétention, confidentialité, générateur et dashboard.
+- P9 : SQLite, KPI, rétention, confidentialité, générateur et dashboard ;
+- P10 : échantillonnage figé, parseur JSON, budget sans retry, métriques appariées et onglet agrégé.
 
 Les tests P9 utilisent une base temporaire et le mock de développement. Ils ne lancent aucune génération Ollama.
 
-Validation finale P9 : **16/16 tests ciblés** et **185/185 tests de régression** réussis ; `pip check` ne signale aucune dépendance cassée.
+Validation finale P10 : **11/11 tests ciblés** et **196/196 tests de régression** réussis ; `pip check` ne signale aucune dépendance cassée.
 
 ## Notebook
 

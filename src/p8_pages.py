@@ -57,6 +57,7 @@ from p9_analytics import (
     utc_now,
 )
 from p9_dashboard import render_analytics_dashboard
+from p10_page import render_p10_comparison
 
 
 NAVIGATION = (
@@ -370,7 +371,7 @@ def render_overview(mode: str, health: OllamaHealth) -> None:
             ("Assistant éducatif", "Conversation courte en français avec réponses contrôlées et garde-fous."),
             ("Recherche documentaire", "TF-IDF local, scores, conseils et références cliquables."),
             ("Agent à outils", "Recherche ou consultation directe, étapes validées et fiche professionnelle."),
-            ("Expériences LLM", "Prompts, températures, échecs initiaux et correction de l'agent."),
+            ("Expériences LLM", "Prompts, températures, agent corrigé et comparaison P10 avec le meilleur classifieur classique."),
             ("Web Analytics", "Collecte minimisée, KPI calculés depuis SQLite et dashboard interactif P9."),
         ],
         columns=3,
@@ -383,7 +384,7 @@ def render_overview(mode: str, health: OllamaHealth) -> None:
     cols[2].metric("RAG réel", "4 / 4")
     cols[3].metric("Agent natif — global", "10 / 10")
     st.caption("Les 10 réussites de l'agent comprennent 8 tâches éducatives autorisées et 2 blocages sensibles corrects.")
-    st.caption("P9 collecte désormais des métadonnées d'usage minimisées ; P10 et la synthèse bibliographique finale restent distincts.")
+    st.caption("P9 collecte des métadonnées d'usage minimisées ; P10 compare le classifieur classique et Qwen sur 100 textes figés.")
 
 
 def render_corpus_nlp(mode: str, health: OllamaHealth) -> None:
@@ -522,9 +523,9 @@ def render_text_mining(mode: str, health: OllamaHealth) -> None:
     _hero(
         "Modélisation classique et non supervisée",
         "Text Mining",
-        "Classification binaire expérimentale, neuf configurations supervisées, matrices de confusion harmonisées, K-means, CAH et similarité textuelle.",
+        "Classification binaire expérimentale, neuf configurations supervisées, clustering, similarité et comparaison appariée avec Qwen3.",
     )
-    tabs = st.tabs(("Classification", "Modèles", "Matrices", "Clustering", "Similarité"))
+    tabs = st.tabs(("Classification", "Modèles", "Matrices", "Clustering", "Similarité", "Comparaison Text Mining et LLM"))
     with tabs[0]:
         st.markdown("### Analyse d'un texte expérimental en anglais")
         demo_cols = st.columns(2)
@@ -655,6 +656,9 @@ def render_text_mining(mode: str, health: OllamaHealth) -> None:
             width="stretch",
         )
         st.info("Un score cosinus élevé reflète la géométrie apprise sur le corpus, pas une proximité entre personnes.")
+
+    with tabs[5]:
+        render_p10_comparison()
 
 
 def _assistant_state(mode: str) -> tuple[Any, list[dict[str, str]]]:
