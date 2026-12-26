@@ -20,6 +20,6 @@
 
 ## Politique académique et références
 
-- Appliquer l’[énoncé](assets/Enonce_De_Projet.pdf) et la politique de la [Lecture 2, page 5](assets/cours/Lecture%202%20-%20NLP.pdf). Déclarer les collaborations et l’aide de l’IA, préserver l’originalité du travail et citer les sources utilisées.
+- Appliquer l’énoncé officiel du module et la politique de la Lecture 2, page 5, conservés localement mais non redistribués. Déclarer les collaborations et l’aide de l’IA, préserver l’originalité du travail et citer les sources utilisées.
 - Mohammed Belefqih est responsable de P4 et des quatre axes bibliographiques. Il réalise la sélection et la lecture des articles, l’extraction, le contrôle des quartiles, l’interprétation et la rédaction de la synthèse. Hamza Outzmourte reste membre et coauteur. Les travaux sont soumis à la validation académique finale du groupe. L’IA aide à l’organisation, au codage et à la préparation des outils dans le périmètre approuvé.
 - Consulter le [README](README.md), la [Data Card](docs/data_card.md), la [politique de gouvernance](docs/ethics_and_data_governance.md) et le [protocole bibliographique](research/search_protocol.md). Le fichier [agent.md](agent.md) décrit le cadre historique du pipeline.

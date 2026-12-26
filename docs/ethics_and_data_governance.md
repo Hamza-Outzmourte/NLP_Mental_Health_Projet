@@ -7,9 +7,9 @@ Cette politique encadre le projet universitaire **Wellbeing Text Analytics** du 
 - le corpus expérimental `mental_health.csv` ;
 - les corpus intermédiaires ;
 - les vectoriseurs et modèles entraînés ;
-- la future application web ;
+- l'application web locale ;
 - l'assistant et l'agent LLM ;
-- la future base documentaire RAG ;
+- la base documentaire RAG ;
 - les événements de Web Analytics ;
 - les rapports, notebooks, démonstrations et journaux techniques.
 
@@ -36,8 +36,8 @@ Les règles sont classées comme suit :
 | Aucun appel à un service externe dans le pipeline NLP | Appliqué |
 | Corpus et modèles réservés au traitement local | Décision en vigueur |
 | RAG séparé du corpus expérimental | Décision en vigueur |
-| Aucun texte utilisateur dans les événements Analytics | Décision en vigueur, à implémenter |
-| Validation des entrées et absence de journalisation brute | À implémenter |
+| Aucun texte utilisateur dans les événements Analytics | Appliqué |
+| Validation des entrées et absence de journalisation brute | Appliqué |
 | Dépôt distant privé | Confirmé manuellement par l'utilisateur ; aucune modification distante effectuée par l'assistant |
 | Réécriture de l'historique Git | Interdite par décision du groupe |
 
@@ -192,7 +192,7 @@ L'assistant produit des informations éducatives générales. L'agent sélection
 
 ## 11. Séparation du corpus et du RAG
 
-Deux ensembles physiquement et logiquement distincts seront utilisés :
+Deux ensembles physiquement et logiquement distincts sont utilisés :
 
 ### Corpus expérimental
 

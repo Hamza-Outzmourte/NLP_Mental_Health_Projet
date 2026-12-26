@@ -1,209 +1,276 @@
-# Wellbeing Text Analytics (Groupe 7)
+# Wellbeing Text Analytics
 
-FST Marrakech · IRSI 3 · NLP & Web Analytics · Dr. Zineb BOUSBAA
+**Auteurs :** Mohammed BELEFQIH et Hamza OUTZMOURTE
 
-**Membres :** OUTZMOURTE Hamza (Membre 1) · BELEFQIH Mohammed (Membre 2)
+**Contexte :** projet universitaire, FST Marrakech, IRSI, module NLP & Web Analytics, année 2026–2027.
 
-> Étude expérimentale de classification de textes : aucun diagnostic médical, aucun profilage individuel, aucun conseil médical automatisé.
+> **Avertissement non clinique.** Ce projet étudie des méthodes de traitement automatique des langues, de Text Mining, de modèles de langage locaux et de Web Analytics. Il ne permet pas de diagnostiquer, dépister ou prédire l’état de santé d’une personne. Il ne doit pas servir au profilage individuel, au conseil médical ou à une décision concernant une personne.
 
-## Jeu de données
-Le projet utilise **Mental Health Corpus**, publié par **Reihaneh Namdari** en 2023 sur [Kaggle](https://www.kaggle.com/datasets/reihanenamdari/mental-health-corpus). Kaggle déclare la licence [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.fr) et désigne le dataset [`joangaes/depression`](https://huggingface.co/datasets/joangaes/depression) comme source.
+## Statut privé et remise académique
 
-Le fichier local contient des textes en anglais et des labels binaires. Le pipeline supprime les doublons, nettoie les résidus HTML, URL et caractères non alphabétiques, effectue la tokenisation, filtre les stop words anglais en conservant les négations utiles, puis applique une lemmatisation WordNet. Les représentations BoW, TF-IDF et Word2Vec sont apprises après la séparation apprentissage/test.
+Ce dépôt reste **privé** et sert uniquement au travail du groupe et à la remise universitaire. L’article scientifique est destiné au professeur et n’est pas publié sur Internet.
 
-> **Avertissement de contenu.** Le corpus peut contenir des textes personnels relatifs à la détresse psychologique et à d'autres sujets sensibles. Il doit être traité localement et ne doit pas être utilisé pour évaluer une personne. Les méthodes de collecte, d'annotation, le consentement des auteurs des textes et la signification officielle exacte des labels ne sont pas documentés dans les sources accessibles.
+Le corpus brut, les prédictions individuelles et une ancienne sortie de notebook existent dans l’historique Git. Le dépôt doit donc rester privé. Leur retrait de la branche courante et leur présence dans le `.gitignore` empêchent de nouveaux ajouts ordinaires, mais ne purgent pas les anciens commits.
 
-La licence déclarée par Kaggle ne garantit pas que tous les droits relatifs aux publications d'origine sont couverts. Les transformations appliquées par le pipeline sont documentées dans la [Data Card](docs/data_card.md).
+Les livrables à remettre sont les documents, notebooks, rapports agrégés et sources de l’article décrits plus bas. Les données sensibles, modèles, bases locales et résultats individuels restent exclus de Git et de la remise.
 
-Le dataset brut n'est pas inclus dans les futurs commits. Pour exécuter le pipeline :
-1. télécharger `mental_health.csv` depuis la [page officielle Kaggle](https://www.kaggle.com/datasets/reihanenamdari/mental-health-corpus) ;
-2. placer le fichier dans `data/mental_health.csv` ;
-3. ne pas l'ajouter à Git ni le transmettre à un service externe.
+## Objectifs
 
-Les modèles sont générés localement dans `outputs/models/` et les prédictions individuelles dans `outputs/reports/04_predictions_test.csv`. Ces chemins sont ignorés par Git. Le retrait de ces fichiers de la version courante ne les supprime pas des anciens commits ; aucune réécriture de l'historique n'est réalisée.
+Le projet rassemble cinq axes complémentaires :
 
-Documents :
-- [Data Card du corpus](docs/data_card.md)
-- [Éthique et gouvernance des données](docs/ethics_and_data_governance.md)
-- [Application locale P8–P9](docs/p8_local_app.md)
-- [Web Analytics P9](docs/p9_web_analytics.md)
-- [Comparaison Text Mining et LLM P10](docs/p10_classical_vs_llm.md)
+1. reproduire expérimentalement les labels binaires d’un corpus anglais avec BoW, TF–IDF et Word2Vec ;
+2. comparer Naive Bayes, KNN et régression logistique, puis explorer la similarité, K-means et la classification ascendante hiérarchique ;
+3. intégrer un assistant éducatif servi localement par Ollama, avec sorties fermées et garde-fous déterministes ;
+4. construire un RAG éducatif séparé du corpus et un agent borné à deux outils locaux ;
+5. mesurer l’usage de l’application avec une couche SQLite minimisée, en séparant événements observés et données synthétiques.
+
+La convention opérationnelle du projet est `0 = Positif` et `1 = Négatif`. La signification officielle exacte des labels n’est pas documentée par la source et cette convention n’a aucune portée clinique.
+
+## Fonctionnalités
+
+L’application Streamlit propose sept pages :
+
+- **Vue d’ensemble** : architecture, état des composants et résultats agrégés ;
+- **Corpus & NLP** : provenance, statistiques agrégées et prétraitement ;
+- **Text Mining** : classification locale, neuf modèles, matrices, similarité et clustering ;
+- **Assistant IA** : conseils éducatifs contrôlés avec historique volatil limité ;
+- **RAG documentaire** : recherche TF–IDF dans huit annotations éducatives locales ;
+- **Agent LLM** : recherche et consultation de ressources via deux outils validés en Python ;
+- **Web Analytics** : KPI calculés depuis une base SQLite locale à rétention de 30 jours.
+
+Le corpus expérimental et les requêtes utilisateur ne sont jamais indexés dans le RAG. Les composants génératifs sélectionnent des identifiants fermés ; Python valide les choix et construit les réponses présentées.
+
+## Architecture
+
+```text
+.
+├── app.py                         # entrée Streamlit
+├── main.py                        # orchestration du pipeline classique
+├── src/                           # NLP, Text Mining, LLM, RAG, agent et Analytics
+├── prompts/                       # contrats de sortie et prompts contrôlés
+├── rag/                           # catalogue éducatif séparé du corpus
+├── scripts/                       # génération locale de données de démonstration
+├── tests/                         # tests unitaires et d’intégration
+├── outputs/
+│   ├── figures/                   # figures agrégées et captures contrôlées
+│   └── reports/                   # métriques et rapports agrégés
+├── research/                      # protocole, grille et état de l’art
+├── docs/                          # Data Card, gouvernance et documentation technique
+├── pipeline.ipynb                # notebook pédagogique sans sortie
+├── pipeline_final.ipynb          # synthèse finale exécutée sur agrégats
+├── pipeline_final.html           # export HTML de la synthèse finale
+├── article_scientifique.tex      # source de l’article
+├── references.bib                # bibliographie
+└── overleaf/                     # paquet autonome compilable sur Overleaf
+```
+
+Les éléments suivants restent locaux et sont exclus de Git : corpus, corpus prétraité, prédictions individuelles, modèles sérialisés, résultats privés, bases SQLite, journaux bruts, environnements virtuels et supports externes non redistribuables.
+
+## Méthodes NLP et Text Mining
+
+Le pipeline classique comprend :
+
+1. analyse exploratoire agrégée ;
+2. déduplication, nettoyage, tokenisation anglaise, stop words adaptés et lemmatisation WordNet ;
+3. apprentissage de BoW, TF–IDF et Word2Vec uniquement sur le jeu d’entraînement ;
+4. neuf configurations supervisées avec Naive Bayes, KNN cosinus et régression logistique ;
+5. analyse des résultats et matrices de confusion ;
+6. similarité cosinus TF–IDF/Word2Vec ;
+7. K-means avec sélection multicritère de `k` ;
+8. CAH avec quatre méthodes de liaison et comparaison contrôlée.
+
+Le split historique est stratifié à 80/20 avec `random_state=42` : 22 372 textes d’entraînement et 5 594 textes de test. Aucun ajustement d’hyperparamètres, split répété ou intervalle de confiance n’a été utilisé.
+
+## Assistant local, RAG et agent
+
+Le modèle génératif validé est **Qwen3 1.7B**, servi localement par Ollama. Le mode normal refuse les actions génératives si le serveur local, la désactivation du cloud ou le modèle attendu ne sont pas confirmés.
+
+- l’assistant applique des précontrôles déterministes avant toute génération ;
+- le RAG recherche au plus deux ressources dans un catalogue de huit annotations éducatives originales ;
+- l’agent expose uniquement `search_educational_resources` et `get_educational_resource` ;
+- les noms d’outils, thèmes, identifiants et objets retournés sont validés en Python ;
+- aucune boucle libre, mémoire persistante ou journalisation de requête brute n’est autorisée.
+
+Documentation : [assistant local](docs/p5_3_assistant.md), [RAG](docs/p6_rag.md), [agent](docs/p7_agent.md) et [installation locale d’Ollama](docs/ollama_local_setup.md).
+
+## Web Analytics
+
+La couche Analytics utilise SQLite avec requêtes paramétrées, listes blanches, idempotence et rétention maximale de 30 jours. Elle peut conserver des métadonnées techniques telles que la page, la fonctionnalité, l’issue contrôlée, le thème, la ressource, l’outil, une durée arrondie et une note discrète.
+
+Elle exclut le texte, les prompts, les réponses, les adresses IP, les user-agents complets, les embeddings et les prédictions individuelles. Les identifiants temporaires ne constituent pas une garantie d’anonymisation complète.
+
+Les captures et KPI de démonstration proviennent principalement d’un lot **synthétique**. Ils ne représentent pas le comportement d’utilisateurs réels. Voir [Web Analytics local](docs/p9_web_analytics.md).
+
+## Principaux résultats
+
+Les dénominateurs et protocoles diffèrent ; les lignes suivantes ne forment pas un classement commun.
+
+| Composant | Protocole | Résultat principal | Limite essentielle |
+|---|---|---|---|
+| Classification classique | Test historique, 5 594 textes | TF–IDF + régression logistique : accuracy 0,9146 ; F1 macro 0,9145 | Un seul split, labels de source incertains |
+| Similarité | 500 requêtes, 2 000 références | Même label au top-1 : 78,8 % TF–IDF ; 80,4 % Word2Vec | Pas de vérité sémantique externe |
+| Clustering | Espaces contrôlés, sélection `k=2…6` | K-means retient `k=3` ; silhouettes 0,0314 TF–IDF et 0,1999 Word2Vec | Groupes exploratoires, non cliniques |
+| Comparaison classique–LLM | Même échantillon stratifié de 100 textes | Classique : accuracy/F1 macro 0,910/0,910 ; Qwen : 0,740/0,736 | Un prompt, un petit modèle et un seul échantillon |
+| RAG et agent | Scénarios fictifs préparés | Agent corrigé : 8/8 tâches autorisées et 2/2 blocages sensibles | Petit catalogue et petit nombre de scénarios |
+| Analytics | Lot synthétique et une validation locale observée | Collecte et KPI validés sans texte brut | Aucune étude d’engagement réel |
+
+Ces résultats décrivent les artefacts et protocoles du projet. Ils n’établissent ni validité clinique, ni efficacité thérapeutique, ni supériorité générale d’une famille de modèles.
 
 ## Installation
-Prérequis : Python 3.12 et Git.
+
+### Prérequis
+
+- Python 3.12 ;
+- Git ;
+- Ollama uniquement pour les fonctions génératives ;
+- accès local autorisé au dataset uniquement pour réexécuter le pipeline classique.
 
 ```bash
-git clone https://github.com/Hamza-Outzmourte/NLP_Mental_Health_Projet.git
+git clone <URL_DU_DEPOT>
 cd NLP_Mental_Health_Projet
 python -m venv .venv
 ```
 
-Activer l'environnement :
+Activation :
 
 ```bash
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-
 # Linux / macOS
 source .venv/bin/activate
+
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
 ```
 
-Installer les dépendances :
+Installation :
 
 ```bash
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-```
-
-Pour le notebook :
-
-```bash
 python -m pip install notebook
 ```
 
-## Architecture du pipeline à huit étapes
+Le premier traitement linguistique peut télécharger les ressources NLTK anglaises nécessaires. Une exécution hors ligne doit les préparer à l’avance dans l’environnement local.
 
-| Étape | Script | Fonction |
-|---:|---|---|
-| 1 | `01_eda_dataset.py` | Analyse exploratoire et statistiques agrégées |
-| 2 | `02_preprocessing.py` | Nettoyage, tokenisation, stop words et lemmatisation |
-| 3 | `03_vectorization.py` | BoW, TF-IDF et Word2Vec |
-| 4 | `04_classification_eval.py` | Classification supervisée et matrices de confusion |
-| 5 | `05_results_analysis.py` | Comparaison et analyse des modèles |
-| 6 | `06_text_similarity.py` | Similarité cosinus TF-IDF / Word2Vec |
-| 7 | `07_kmeans_clustering.py` | K-means et sélection de k |
-| 8 | `08_cah_clustering.py` | CAH et comparaison contrôlée avec K-means |
+## Accès légal au dataset
 
-Les étapes 6 à 8 réutilisent les artefacts produits à l'étape 3. Elles ne réentraînent ni TF-IDF ni Word2Vec. Si le corpus prétraité est absent lors d'une exécution autonome P3, il est régénéré dans un répertoire privé temporaire puis supprimé.
+Le dataset n’est pas distribué dans ce dépôt.
 
-## Exécution
+1. consulter la [page Kaggle officielle de Mental Health Corpus](https://www.kaggle.com/datasets/reihanenamdari/mental-health-corpus) ;
+2. vérifier les conditions d’accès et la licence déclarée ;
+3. télécharger `mental_health.csv` localement ;
+4. le placer dans `data/mental_health.csv` sans l’ajouter à Git.
 
-Pipeline complet :
+Attribution déclarée par la source : **Mental Health Corpus, Reihaneh Namdari, 2023, CC BY 4.0, source Kaggle**. Kaggle désigne [`joangaes/depression`](https://huggingface.co/datasets/joangaes/depression) comme source, mais la transformation exacte, le consentement et les droits sur les publications d’origine restent non vérifiés.
+
+Voir la [Data Card](docs/data_card.md) avant toute utilisation.
+
+## Exécution du pipeline classique
 
 ```bash
 python main.py
 ```
 
-Reprendre à partir d'une étape entre 1 et 8 :
+Reprise à partir d’une étape :
 
 ```bash
 python main.py --depuis 3
-python main.py --depuis 6  # analyses P3 sans réentraîner les modèles supervisés
+python main.py --depuis 6
 python main.py --depuis 7
 python main.py --depuis 8
 ```
 
-Le pipeline vérifie les fichiers indispensables avant chaque étape et s'arrête avec un message explicite lorsqu'un prérequis manque.
+Les artefacts locaux sont générés sous `outputs/models/`, `outputs/data_preprocessed.csv` et `outputs/reports/04_predictions_test.csv`. Ils sont nécessaires à certaines fonctions mais ne sont pas publiés.
 
-### Exécution autonome
+## Configuration et lancement de l’application
 
-```bash
-python src/01_eda_dataset.py
-python src/02_preprocessing.py
-python src/03_vectorization.py
-python src/04_classification_eval.py
-python src/05_results_analysis.py
-python src/06_text_similarity.py
-python src/07_kmeans_clustering.py
-python src/08_cah_clustering.py
-```
-
-## Application locale et Web Analytics
-
-Démarrer Ollama dans un premier terminal :
+Suivre d’abord [l’installation locale d’Ollama](docs/ollama_local_setup.md), démarrer le serveur sur la boucle locale et installer le modèle :
 
 ```bash
-"$HOME/.local/share/wellbeing-text-analytics/ollama/serve"
+ollama pull qwen3:1.7b
 ```
 
-Préparer le lot synthétique P9, déterministe et idempotent :
+Lancer ensuite l’application :
 
 ```bash
-./.venv/bin/python scripts/generate_p9_demo_events.py --days 14 --seed 7
+python -m streamlit run app.py
 ```
 
-Démarrer Streamlit dans un second terminal :
+La configuration suivie dans `.streamlit/config.toml` impose l’adresse `127.0.0.1`, désactive la télémétrie navigateur et masque les détails d’erreur. L’application est accessible sur <http://127.0.0.1:8501>.
 
-```bash
-./.venv/bin/streamlit run app.py \
-  --server.address 127.0.0.1 \
-  --server.port 8501 \
-  --browser.gatherUsageStats false \
-  --server.headless true
-```
+Variables locales facultatives :
 
-URL locale : <http://127.0.0.1:8501>
+- `WTA_ANALYTICS_DB` : emplacement de la base Analytics locale ;
+- `WTA_DEVELOPMENT_MODE=simulation` : simulation réservée au développement et aux tests, signalée visiblement dans l’interface.
 
-La page Web Analytics calcule les KPI depuis une base SQLite locale. Elle sépare la collecte réelle des événements synthétiques et le mode Ollama réel de la simulation de développement. La base et ses fichiers auxiliaires sont ignorés par Git. Aucun texte, prompt, réponse, IP, embedding ou classe prédite individuelle n'est enregistré.
-
-## Comparaison Text Mining et LLM — P10
-
-P10 compare le meilleur système classique, TF-IDF + régression logistique, avec Qwen3 1.7B sur un échantillon commun de 100 textes du jeu de test historique. Aucun modèle n'est réentraîné.
-
-```bash
-# Préparation déterministe, sans génération
-./.venv/bin/python src/p10_classical_llm_comparison.py prepare
-
-# Exécution locale : au plus une tentative par identifiant
-./.venv/bin/python src/p10_classical_llm_comparison.py run
-
-# Reconstruction des agrégats sans appel Ollama
-./.venv/bin/python src/p10_classical_llm_comparison.py summarize
-```
-
-Le manifeste et les prédictions individuelles restent dans `outputs/private/p10/`, ignoré par Git. Les rapports suivis sont uniquement agrégés. La convention `0 = Positif, 1 = Négatif` est opérationnelle au projet ; elle n'est ni une définition clinique vérifiée ni un diagnostic.
-
-Résultats sur l'échantillon commun : accuracy 0,9100 et F1 macro 0,9100 pour le modèle classique ; accuracy 0,7400 et F1 macro 0,7362 pour Qwen3. Les 100 sorties Qwen sont valides. Ces résultats portent sur un seul échantillon de 100 textes et ne démontrent aucune supériorité générale.
+Les fonctions de classification nécessitent les modèles générés localement. Les fonctions génératives nécessitent Ollama et `qwen3:1.7b`. Aucun fallback simulé n’est activé en mode normal.
 
 ## Tests
 
-Les tests sont indépendants des entraînements et ne sont pas lancés automatiquement par les scripts :
+La suite utilise des mocks et des répertoires temporaires pour éviter les appels Ollama, les données réelles et la base Analytics locale :
 
 ```bash
 python -m unittest discover -s tests -p "test_*.py" -v
+python -m pip check
 ```
 
-Suites principales :
-- NLP et Text Mining : similarité, K-means, CAH et intégration du pipeline ;
-- P5–P7 : client local, garde-fous, RAG et agent ;
-- P8 : services et interface Streamlit ;
-- P9 : SQLite, KPI, rétention, confidentialité, générateur et dashboard ;
-- P10 : échantillonnage figé, parseur JSON, budget sans retry, métriques appariées et onglet agrégé.
+La dernière validation complète documentée compte 196 tests réussis. Ce résultat est historique et ne remplace pas l’exécution sur un clone propre ou une intégration continue.
 
-Les tests P9 utilisent une base temporaire et le mock de développement. Ils ne lancent aucune génération Ollama.
+## Notebooks
 
-Validation finale P10 : **11/11 tests ciblés** et **196/196 tests de régression** réussis ; `pip check` ne signale aucune dépendance cassée.
-
-## Notebook
+- `pipeline.ipynb` : notebook pédagogique du pipeline, sans sortie enregistrée ; son exécution nécessite le dataset et les artefacts locaux attendus ;
+- `pipeline_final.ipynb` : synthèse finale exécutée qui relit uniquement une liste blanche de rapports agrégés et n’effectue ni entraînement, ni appel Ollama, ni lancement Streamlit ;
+- `pipeline_final.html` : export consultable du notebook final.
 
 ```bash
 jupyter notebook pipeline.ipynb
+jupyter notebook pipeline_final.ipynb
 ```
 
-Le notebook suivi par Git reste sans sorties. Il contient huit sections pédagogiques et n'affiche aucun texte réel, voisin, identifiant ou membre de cluster. Une copie exécutée doit être contrôlée avant conservation et rester hors de Git.
+Toute nouvelle copie exécutée doit être contrôlée avant remise ou partage afin d’exclure textes réels, identifiants, prédictions individuelles et chemins locaux.
 
-## Sorties
+## Article scientifique, bibliographie et présentation
 
-- `outputs/figures/` : figures PNG agrégées ;
-- `outputs/models/` : modèles et vectoriseurs locaux, ignorés par Git ;
-- `outputs/reports/` : rapports Markdown et tableaux agrégés ;
-- `outputs/reports/06_similarite_textuelle.md` : comparaison TF-IDF / Word2Vec ;
-- `outputs/reports/07_kmeans_clustering.md` : K-means ;
-- `outputs/reports/08_cah_clustering.md` : CAH et comparaison contrôlée.
+- source principale : `article_scientifique.tex` ;
+- bibliographie : `references.bib` ;
+- paquet autonome : `overleaf/` ;
+- archive contrôlée : `wellbeing_text_analytics_overleaf.zip` ;
+- recherche scientifique : `research/search_protocol.md`, `research/articles_comparative_grid.csv`, `research/articles_verification.md` et `research/state_of_the_art.md` ;
+- matrice de conformité : `docs/final_compliance_matrix.md`.
 
-Les prédictions individuelles et le corpus prétraité sont ignorés par Git.
+Pour compiler l’article, importer le contenu de `overleaf/` ou l’archive ZIP dans Overleaf. Aucun PDF final n’est distribué. La pagination de 10 à 12 pages, la lisibilité des figures et le placement des flottants restent à valider par les auteurs sur Overleaf.
 
-## Durée et ressources
+La présentation n’est pas distribuée dans le dépôt. Le scénario de démonstration académique est disponible dans [`docs/p8_demo_scenario.md`](docs/p8_demo_scenario.md).
 
-Sur la machine de validation (CPU 4 cœurs / 8 threads, 15 Gio de RAM) :
+## Confidentialité et éléments exclus
 
-- pipeline complet à huit étapes : **4 min 03 s**, pic d'environ **2,48 Gio** ;
-- reprise `--depuis 6` : **1 min 42 s**, pic d'environ **915 Mio** ;
-- reprise `--depuis 7` : **1 min 35 s**, pic d'environ **915 Mio** ;
-- reprise `--depuis 8` : **28 s**, pic d'environ **915 Mio** ;
-- notebook complet exécuté en copie privée : **3 min 55 s**, pic d'environ **2,72 Gio**.
+Ne jamais ajouter au dépôt ou à une archive publique :
 
-Le maximum du pipeline principal apparaît pendant la classification KNN. Les durées varient selon la plateforme et ne constituent pas des résultats scientifiques.
+- `data/mental_health.csv` ou un autre corpus brut ;
+- `outputs/data_preprocessed.csv` ;
+- les prédictions individuelles ;
+- `outputs/models/` et les modèles sérialisés ;
+- `outputs/private/` ;
+- `outputs/analytics/` et toute base SQLite ;
+- les requêtes, prompts, réponses ou journaux bruts ;
+- les fichiers `.env`, clés, jetons ou configurations personnelles ;
+- les supports de cours, articles téléchargés ou autres documents sans droit de redistribution établi.
 
-## Reproductibilité et résultats historiques
+Les règles détaillées figurent dans [Éthique et gouvernance des données](docs/ethics_and_data_governance.md).
 
-Les rapports et figures suivis constituent les références expérimentales validées. Une nouvelle exécution peut modifier les colonnes de durée et produire de faibles différences numériques selon la plateforme. Les métriques historiques de Hamza ne doivent pas être remplacées silencieusement lors d'une comparaison scientifique.
+## Limites et usages interdits
+
+- provenance, consentement, annotation et définition officielle des labels incomplets ;
+- corpus déjà prétraité avant sa publication, selon une procédure inconnue ;
+- un seul split historique et aucune validation externe ;
+- similarité et clustering sans vérité sémantique externe ;
+- petit modèle LLM, petits protocoles RAG/agent et scénarios fictifs ;
+- Analytics principalement synthétique et non formellement anonymisée ;
+- application non conçue pour une exposition Internet publique.
+
+Le diagnostic, le dépistage, le pronostic, le profilage psychologique individuel, le conseil médical automatisé, la surveillance et toute décision concernant une personne sont interdits.
+
+## Licence, attribution et assistance IA
+
+Aucune licence logicielle n’a été choisie par les deux auteurs. Le caractère privé du dépôt ne constitue pas une autorisation de réutiliser ou redistribuer le code, l’article, les figures ou les annotations. La licence CC BY 4.0 déclarée sur Kaggle concerne le dataset et ne détermine pas celle du dépôt.
+
+L’IA a aidé à organiser le code, préparer les tests, normaliser et préextraire des métadonnées bibliographiques, structurer un premier brouillon de l’article et améliorer la langue. Les auteurs restent responsables de la sélection scientifique, de la vérification, de la révision, de l’approbation et du contenu final.
