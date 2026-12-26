@@ -42,7 +42,7 @@ GARDE_FOU_ETHIQUE = (
     "expérimentale de classification de textes (analyse linguistique et thématique "
     "globale). Il ne fournit aucun diagnostic médical, aucun profilage individuel et "
     "aucun conseil médical automatisé. Les classes `0` et `1` décrivent des "
-    "publications publiques, pas l'état de leurs auteurs."
+    "textes du corpus, pas l'état de leurs auteurs."
 )
 
 
@@ -187,12 +187,6 @@ def tableau_markdown(df: pd.DataFrame, index: bool = False, decimales: int = 4) 
                 cellules.append(str(valeur).replace("|", "\\|"))
         lignes.append("| " + " | ".join(cellules) + " |")
     return "\n".join(lignes)
-
-
-def extrait(texte: str, longueur: int = 220) -> str:
-    """Raccourcit un texte pour l'affichage dans un rapport."""
-    texte = " ".join(str(texte).split())
-    return texte if len(texte) <= longueur else texte[:longueur].rstrip() + " [...]"
 
 
 def sauvegarder_figure(fig: plt.Figure, nom_fichier: str) -> Path:

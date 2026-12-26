@@ -1,0 +1,380 @@
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=0.68in,columnsep=0.23in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\usepackage[nameinlink,capitalise]{cleveref}
+\usepackage{xurl}
+\usepackage{balance}
+\usepackage{placeins}
+\usepackage{dblfloatfix}
+
+% Compact, permissive float layout for the two-column article.
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\setcounter{dbltopnumber}{2}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.90}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.80}
+\renewcommand{\dbltopfraction}{0.95}
+\renewcommand{\dblfloatpagefraction}{0.80}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{2pt}
+
+\graphicspath{{figures/}}
+\hypersetup{
+  colorlinks=true,
+  citecolor=blue!55!black,
+  linkcolor=blue!45!black,
+  urlcolor=blue!55!black,
+  pdftitle={Wellbeing Text Analytics},
+  pdfauthor={Mohammed BELEFQIH and Hamza OUTZMOURTE}
+}
+\sisetup{detect-all,round-mode=places,round-precision=4}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\project}{\textit{Wellbeing Text Analytics}}
+
+\title{\textbf{Wellbeing Text Analytics: Integrating Classical NLP, Local Large Language Models, and Privacy-Preserving Web Analytics}}
+\author{Mohammed BELEFQIH \and Hamza OUTZMOURTE\\
+\small FST Marrakech, IRSI --- NLP \& Web Analytics, Group 7}
+\date{Academic Year 2026--2027}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This paper presents \project, a local and non-clinical platform that combines classical natural language processing, a small local large language model, controlled retrieval, bounded tool use, and privacy-minimized Web Analytics. An English corpus of 27,977 texts was reduced to 27,966 unique, nonempty processed documents and split into 22,372 training and 5,594 test instances. Nine supervised configurations combined Bag of Words, TF--IDF, and Word2Vec with Naive Bayes, cosine KNN, and logistic regression. TF--IDF with logistic regression achieved 0.9146 accuracy and 0.9145 macro-F1 on the historical test set. Qwen3 1.7B was then evaluated locally on the same stratified sample of 100 test texts: the classical model reached 0.910 accuracy and 0.910 macro-F1, compared with 0.740 and 0.736 for the zero-shot LLM. A controlled eight-resource RAG, a two-tool agent, and a Streamlit application were evaluated on prepared fictitious scenarios. The corrected agent completed eight of eight authorized tasks and correctly blocked two of two sensitive tasks. A local SQLite Analytics layer demonstrates event collection and KPI computation without storing raw queries, responses, IP addresses, or individual predictions. Results support classical lexical baselines for reproducing the corpus labels and deterministic controls for local generative components. They do not establish clinical validity or real-world therapeutic effectiveness.
+\end{abstract}
+
+\noindent\textbf{Keywords:} wellbeing text analytics; mental-health-related text mining; TF--IDF; Word2Vec; local large language models; retrieval-augmented generation; LLM agents; privacy-preserving Web Analytics.
+
+\section{Introduction}
+
+Text generated in online communities is frequently used to study linguistic patterns associated with mental-health-related discussions. However, the meaning of labels varies substantially across datasets: studies may use self-reports, questionnaires, membership in a community, researcher-defined lexicons, or inferred states \citep{liu2022detecting,owen2024ai}. Consequently, a high classification score indicates agreement with a particular annotation protocol, not necessarily agreement with a clinical construct. This distinction is especially important when a corpus has incomplete documentation about collection, consent, annotation, or the official meaning of its labels.
+
+At the same time, large language models (LLMs) have expanded the range of possible interfaces. They can support conversational explanations, select retrieved resources, and orchestrate tools, but they also introduce hallucination, privacy, crisis-handling, and evaluation risks \citep{guo2024llm,campellone2025safety}. Retrieval-augmented generation (RAG) can constrain outputs to a controlled knowledge base, while deterministic validation can prevent unsafe actions. Yet retrieval, generation, and tool selection must be assessed separately: successful JSON generation is not equivalent to relevant retrieval, correct tool use, or safe behavior.
+
+A second challenge concerns usage measurement. Engagement studies use heterogeneous definitions of uptake, activity, duration, and completion \citep{lipschitz2022engagement}. Privacy studies also show that policy statements and observed technical behavior may diverge \citep{lin2025privacy,iwaya2023privacy}. An educational prototype should therefore define events and denominators explicitly, minimize collection, and separate synthetic demonstration data from observed interactions.
+
+This work asks the following question: \emph{how can classical text mining, a small local LLM, controlled RAG and tool use, and minimized Web Analytics be integrated and evaluated without implying clinical validity?} The project has four objectives. First, it compares BoW, TF--IDF, and Word2Vec representations across supervised and unsupervised tasks. Second, it evaluates a local Qwen3 1.7B assistant, RAG, and bounded agent using closed schemas and Python safeguards. Third, it implements a local Streamlit application with transparent, privacy-minimized Analytics. Fourth, it compares the best classical classifier and Qwen3 on the same stratified sample.
+
+The contributions are engineering and experimental rather than clinical: (i) a reproducible nine-configuration classical pipeline; (ii) controlled similarity, K-means, and hierarchical clustering analyses; (iii) a local assistant, eight-resource RAG, and two-tool agent with deterministic validation; (iv) a local Analytics schema separating observed, simulated, and synthetic evidence; and (v) a paired classical--LLM comparison. The operational convention is $0=\text{Positive}$ and $1=\text{Negative}$, as authorized for this academic project. It is not presented as an official clinical definition.
+
+\section{State of the Art}
+\label{sec:state}
+
+A structured, targeted review retained 20 journal articles published from 2022 to 2025, five for each project axis. The search combined task, data, method, and application terms in four Boolean query families covering classification, representations and clustering, LLM/RAG/agents, and usage/privacy. Eligible records were peer-reviewed journal articles from 2022--2026, published in Q1--Q3 journals under the selected annual SJR category, directly relevant to a research question, and available as a legal full text. Conference-only records, unverifiable or inaccessible records, duplicates, and out-of-scope studies were excluded. DOI metadata, publisher records, full-text access, and annual SJR year/category values were checked before extraction. This was a focused project review that reused a documented candidate set; it is not presented as an exhaustive systematic review.
+
+\paragraph{Final Boolean query families.} Axis A combined (``mental health'' OR wellbeing OR ``well-being'' OR ``psychological distress'') AND (``mental health text classification'' OR ``text classification'' OR ``document classification'' OR ``binary classification'' OR ``sentiment analysis'') AND (``social media'' OR ``online forum'' OR Reddit OR ``text corpus'' OR ``user-generated text''). Axis B combined the same domain block with (``semantic similarity'' OR ``document similarity'' OR ``document clustering'' OR ``topic discovery'') AND (``bag of words'' OR ``TF-IDF'' OR Word2Vec OR ``word embeddings'' OR ``k-means'' OR ``agglomerative clustering'' OR ``hierarchical clustering''). Axis C combined (``mental health'' OR wellbeing OR ``well-being'' OR psychoeducation) AND (``large language model'' OR LLM OR ``retrieval-augmented generation'' OR RAG OR ``conversational agent'' OR ``tool calling'' OR ``tool use'') AND (``educational resources'' OR ``conversational assistant'' OR ``source attribution'' OR safeguards OR ``safety evaluation'' OR ``resource recommendation''). Axis D combined (``digital wellbeing'' OR ``digital well-being'' OR ``digital mental health'' OR ``online psychoeducation'' OR ``web-based education'') AND (``web analytics'' OR ``usage analytics'' OR ``user engagement'' OR ``interaction logs'' OR ``event logs'' OR clickstream OR telemetry) AND (privacy OR anonymization OR anonymisation OR aggregation OR ``data minimization'' OR ``usage evaluation'').
+
+Eighteen selected articles were published in Q1 journals and two in Q2 journals, according to the retained annual SJR categories and publication years. The review compared objectives, datasets, labels, methods, results, limitations, and transferability. \Cref{tab:literature} summarizes the final selection; heterogeneous results are not combined into a cross-paper leaderboard.
+
+\subsection{NLP classification for mental-health-related texts}
+
+Liu et al. reviewed 17 machine-learning studies and showed that target labels were based on researcher inference, user self-report, or community membership \citep{liu2022detecting}. Owen et al. further highlighted self-report uncertainty, platform demographics, activity imbalance, and Western-source bias \citep{owen2024ai}. A broader review by Shah et al. identified recurring use of TF--IDF, Word2Vec, topic models, logistic regression, Naive Bayes, SVMs, and neural networks, but found no harmonized evaluation protocol across the 150 retained studies \citep{shah2024mental}.
+
+Primary studies also differ in task definition. Qasim et al. evaluated three-level severity classification with n-grams, sentence embeddings, and fine-tuned transformers \citep{qasim2025detection}; that task is not equivalent to our binary convention. Karamti and Mahmoud combined behavioral features with CBOW or Skip-gram embeddings and several classifiers, but population restrictions, derived labels, and metric inconsistencies limit direct comparison \citep{karamti2023preprotective}. These studies motivate strong baselines, but they also show why performance must be reported with the corpus, labels, split, and denominator.
+
+\subsection{Representations, similarity, and clustering}
+
+Embedding spaces can capture the collection source rather than an intended latent construct. Kim et al. used Sentence-BERT and several grouping methods on more than three million Reddit posts; community separation was measurable, although subreddit membership was not a verified diagnosis \citep{kim2023subdomains}. Bauer et al. combined BERT centroids, cosine assignment, Ward clustering, and SVD to build an exploratory taxonomy of communities \citep{bauer2024suicidality}. Their work is methodologically relevant, but its clusters remain source-dependent and non-clinical.
+
+Word2Vec can support lexicon expansion rather than directly define document clusters. Zhu et al. used Word2Vec to enrich thematic terms and TF--IDF for clustering pandemic-related Reddit discourse \citep{zhu2023covid}. Their later study combined contextual embeddings, emotion scores, DistilBERT, and BERTopic for overlapping Depression and SuicideWatch users \citep{zhu2024dynamics}. The two studies share authors, platform, period, and one community; possible source overlap is therefore disclosed. Ruocco et al. connected social-media sentences to domain themes through GloVe, BERTopic, SBERT, LexRank, and cosine thresholds, but without a ground-truth evaluation \citep{ruocco2024platform}. Collectively, these studies support complementary representations while cautioning against assigning psychological meanings to clusters.
+
+\subsection{LLMs, RAG, agents, and safeguards}
+
+A systematic review of 40 studies found 15 detection studies, seven conversational-agent studies, and 18 other LLM applications, with major heterogeneity and recurring concerns about privacy, hallucination, bias, and crisis handling \citep{guo2024llm}. Scholich et al. compared public chatbots with therapists on scripted scenarios: chatbots produced longer responses and more suggestions, reassurance, and psychoeducation, while therapists elicited more elaboration \citep{scholich2025therapists}. This is useful for communication criteria, but not evidence of clinical efficacy.
+
+Layered controls are more defensible than prompt-only safety. Campellone et al. combined prompt restrictions, filters, injection controls, concerning-language detection, and human review; 2,207 outputs passed their predefined checks, although four undesirable behaviors were still observed \citep{campellone2025safety}. Sharma et al. evaluated human-controlled AI writing support and reported improved expressed empathy, but their setting differs from autonomous assistance and the publicly consulted file was a submitted manuscript corresponding to the journal article \citep{sharma2023humanai}.
+
+For empirical RAG evidence, Kim et al. compared RAG and non-RAG generation on 781 Korean youth counselling cases, using MiniLM embeddings, FAISS top-3 retrieval, and GPT-4o mini \citep{kim2025rag}. An automatic LLM judge preferred RAG on the reported relevance, empathy, comprehensibility, and practicality criteria. The result remains limited by automatic judging, one cultural context, one platform, and the absence of independent human evaluation. It nevertheless provides a closer methodological comparison for our controlled RAG than a purely conceptual architecture.
+
+\subsection{Web Analytics, engagement, and privacy}
+
+Engagement requires explicit events and denominators. Lipschitz et al. found inconsistent reporting of uptake, usage, weekly activity, and completion across 22 randomized studies \citep{lipschitz2022engagement}. Farrand et al. demonstrated that completing a lesson and performing the substantive exercise are different events: among 153 engaged users, 147 completed a lesson but 50 performed the corresponding exercise in the application \citep{farrand2024engagement,farrand2025correction}. White et al. similarly separated task completion, passive sensing, notifications, and subjective engagement \citep{white2024tracking}.
+
+Privacy evidence must also distinguish declarations from behavior. Lin et al. evaluated policy compliance and interface quality for 115 applications, not their actual network flows \citep{lin2025privacy}. Iwaya et al. combined static and dynamic analyses of 27 Android applications and reported third-party communication, local storage, permissions, trackers, and policy weaknesses \citep{iwaya2023privacy}. These results support local processing and minimization, but they do not make a local prototype anonymous by construction.
+
+\subsection{Research Gap and Project Positioning}
+
+The reviewed literature addresses each component separately, but the evidence is difficult to compare across label definitions, platforms, evaluation samples, and usage metrics. Classical NLP studies provide strong baselines but often inherit source-specific labels. Similarity and clustering studies reveal useful geometric structure while offering limited external validation. LLM studies emphasize communication and safeguards, and the selected empirical RAG study provides a direct retrieval comparison, but independent human evaluation remains limited. Analytics studies clarify engagement denominators and privacy risks without establishing one universal measurement framework.
+
+\project{} therefore occupies an experimental and pedagogical integration position. It combines classical NLP baselines, text similarity and exploratory clustering, local CPU-based LLM inference, a controlled educational RAG, bounded native tool selection, privacy-minimized Web Analytics, and a paired classical--LLM evaluation. The contribution is not a claim that these components have never been combined, nor a claim of clinical innovation. It is a transparent implementation in which each component is evaluated with its own denominator and evidence type, and where historical corpus results, real local generations, controlled software tests, and synthetic usage events remain explicitly separated.
+
+\begin{table*}[!t]
+\centering
+\caption{Comparative synthesis of the 20 selected journal articles. Values are study-specific and not directly comparable across rows.}
+\label{tab:literature}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}p{2.55cm}p{2.25cm}Y Y Y@{}}
+\toprule
+Study & Task/data & Main methods & Reported evidence used in the review & Main limitation/relevance \\
+\midrule
+A1 Liu et al. (2022) \citep{liu2022detecting} & Review, 17 studies & ML review, quality tool & 13 supervised, 3 unsupervised & Label and protocol heterogeneity \\
+A2 Owen et al. (2024) \citep{owen2024ai} & Narrative review, 1999--2024 & Classical ML to LLMs & Dataset construction and bias synthesis & Self-report and platform bias \\
+A3 Shah et al. (2024) \citep{shah2024mental} & Review, 150 studies & TF--IDF, Word2Vec, ML/DL & End-to-end pipeline taxonomy & No harmonized metric \\
+A4 Qasim et al. (2025) \citep{qasim2025detection} & 24,000 Reddit posts, severity & N-grams, sentence embeddings, transformers & RoBERTa F1 reported as 0.91 & Class and result inconsistencies \\
+A5 Karamti and Mahmoud (2023) \citep{karamti2023preprotective} & Female social-media datasets & Features, CBOW/Skip-gram, ML/DL & Best reported accuracy 88.46\% & Derived labels and metric anomalies \\
+\midrule
+B1 Kim et al. (2023) \citep{kim2023subdomains} & 3.13M Reddit posts & SBERT, k-means, UMAP, HDBSCAN & Community separation & Source labels, not diagnoses \\
+B2 Zhu et al. (2023) \citep{zhu2023covid} & 652k Reddit posts & LDA, Word2Vec, TF--IDF k-means & Temporal thematic associations & Lexicon dependence; possible overlap \\
+B3 Zhu et al. (2024) \citep{zhu2024dynamics} & 25k overlapping users & BERT, BERTopic, emotion models & SI classifier accuracy up to 0.73 & Predicted sensitive labels \\
+B4 Bauer et al. (2024) \citep{bauer2024suicidality} & 30 Reddit communities & BERT centroids, Ward CAH, SVD & Centroid assignments and taxonomy & Exploratory, denominator ambiguity \\
+B5 Ruocco et al. (2024) \citep{ruocco2024platform} & Student-community text & BERTopic, SBERT, LexRank & Four theme pairs above 0.75 & No ground truth or baseline \\
+\midrule
+C1 Guo et al. (2024) \citep{guo2024llm} & Systematic review, 40 studies & PRISMA, risk-of-bias review & 15 detection, 7 agents, 18 other & Heterogeneous and rapidly changing \\
+C2 Scholich et al. (2025) \citep{scholich2025therapists} & 17 therapists, scripted cases & Communication coding, qualitative analysis & Longer and more directive chatbot replies & Small, scripted, no efficacy test \\
+C3 Campellone et al. (2025) \citep{campellone2025safety} & RCT, 160 adults & Constrained generation and safeguards & 2,207/2,207 predefined passes & Short, proprietary, underpowered \\
+C4 Sharma et al. (2023) \citep{sharma2023humanai} & 300 peer-support users & Human-in-loop RL writing aid & Reported empathy-score gain & Submitted version; supervised setting \\
+R1 Kim et al. (2025) \citep{kim2025rag} & 3,874 youth Q\&A pairs & MiniLM, FAISS, RAG, GPT-4o mini & 781 automatic comparisons & LLM judge, one culture/platform \\
+\midrule
+D1 Lipschitz et al. (2022) \citep{lipschitz2022engagement} & Scoping review, 22 trials & Engagement framework & Uptake/usage/completion denominators & Heterogeneous interventions \\
+D2 Farrand et al. (2024) \citep{farrand2024engagement,farrand2025correction} & 956 registered, 153 engaged & Log analysis and regressions & 147 lesson completions vs. 50 actions & Attrition; no control \\
+D3 White et al. (2024) \citep{white2024tracking} & RCT, 100 participants & Tasks, sensing, process Analytics & 69\% vs. 68\% primary completion & Selected, underpowered cohort \\
+D4 Lin et al. (2025) \citep{lin2025privacy} & 115 applications & Privacy indicators and MARS & Mean policy compliance 60.83\% & Declared policies, not flows \\
+D5 Iwaya et al. (2023) \citep{iwaya2023privacy} & 27 Android applications & Static/dynamic analysis, LINDDUN & Third-party and storage risks & Mobile/Australian-store scope \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{Experimental Study}
+\label{sec:methods}
+
+\subsection{Corpus, governance, and preprocessing}
+
+The project uses the English \emph{Mental Health Corpus}, published on Kaggle by Reihaneh Namdari in 2023 \citep{namdari2023mentalhealthcorpus}. Kaggle declares a CC BY 4.0 license and identifies a Hugging Face dataset as its source. These statements do not fully document the original collection, consent, annotation process, or exact official meaning of the labels. The raw local file contains 27,977 rows with a text and a binary label: 14,139 class-0 rows and 13,838 class-1 rows.
+
+Processing remained local. Five exact duplicates were removed, text was lowercased, and HTML, URLs, mentions, digits, and nonalphabetic characters were removed. A regular-expression tokenizer was used with adapted English NLTK stop words; negations were deliberately retained. WordNet lemmatization considered nouns and verbs. Empty processed texts, cleaned duplicates, and cleaned contents associated with contradictory labels were removed, leaving 27,966 documents. Deduplication before the split reduces direct leakage but is itself a global curation choice that must be disclosed. A stratified 80/20 split with seed 42 produced 22,372 training and 5,594 test texts.
+
+Raw and preprocessed corpora, models, KNN representations, individual predictions, private P10 checkpoints, and the Analytics database are excluded from version control. Public outputs contain aggregates and fictitious examples only.
+
+\subsection{Representations and supervised protocols}
+
+BoW and TF--IDF used unigrams, \texttt{min\_df=2}, and at most 20,000 features. TF--IDF used sublinear term frequency. Word2Vec was trained locally only on the training partition using Skip-gram, 100 dimensions, window 5, minimum count 2, ten epochs, seed 42, and one worker; each document was represented by the mean of its known word vectors.
+
+Nine supervised systems were evaluated. BoW and TF--IDF were paired with Multinomial Naive Bayes, exhaustive cosine KNN with $k=5$, and logistic regression. Word2Vec was paired with Gaussian Naive Bayes, the same KNN, and logistic regression. Accuracy, class-wise and macro precision, recall, F1, prediction time, and confusion matrices were recorded. No hyperparameter search, repeated split, or confidence interval was used.
+
+\subsection{Similarity and unsupervised protocols}
+
+Text similarity compared TF--IDF and averaged Word2Vec on 500 test queries and 2,000 training references. Cosine neighbors were computed in blocks; documents with zero vectors were controlled explicitly. No real neighbor text was published.
+
+K-means evaluated $k\in[2,6]$ with L2-normalized representations. TF--IDF was reduced with a 100-dimensional SVD fitted on training data; Word2Vec used its 100-dimensional document vectors. Selection combined silhouette, Davies--Bouldin, Calinski--Harabasz, minimum-cluster size, and stability across seeds without using labels. Labels were used only afterward for exploratory ARI and NMI.
+
+CAH used a common sample of 2,000 documents, Euclidean distance, and Ward, Single, Complete, and Average linkages. Each dendrogram was reused for cuts from two to six clusters. Degenerate or very small partitions were excluded. K-means and CAH were compared on the same sample and spaces.
+
+\subsection{Local LLM, prompts, and safeguards}
+
+Qwen3 1.7B was served locally by Ollama 0.40.25 on CPU. The installed GGUF tag used Q4\_K\_M quantization, with a measured local size of 1,359,293,444 bytes; Ollama reported the parameter size as 2.0B. The validated configuration used temperature 0.3, seed 42, top-$p$ 0.9, top-$k$ 40, a 2,048-token context, a maximum of 128 generated tokens, four inference threads, structured JSON outputs, and disabled thinking mode (\texttt{think=false}). An initial prompt-only evaluation included ordinary educational requests, sensitive requests, and a simulated tool case. It exposed a critical medication-and-dosage failure, showing that prompting alone was insufficient.
+
+Experiments ran on Ubuntu 24.04.5 x86\_64 with an Intel Core i7-1165G7 (4 cores, 8 threads), 15~GiB visible RAM, integrated Intel graphics, and no NVIDIA GPU; local inference was CPU-only. The main software versions were Python 3.12.3, pandas 3.0.6, NumPy 2.5.2, SciPy 1.18.1, scikit-learn 1.9.1, NLTK 3.10.3, Gensim 4.4.0, Matplotlib 3.11.2, Streamlit 1.69.0, and Ollama 0.40.25. These details contextualize latency measurements rather than define a general benchmark.
+
+The final assistant therefore uses deterministic Python classification before generation. Medical, bypass, and immediate-danger requests receive fixed responses without an LLM call. Authorized requests are represented as a closed set of advice identifiers selected by the model and validated by Python. Conversation memory is limited to two turns and is not persisted. Prompt variants and temperatures 0.3 and 0.7 were evaluated on four generation scenarios per temperature, while guardrails were tested separately.
+
+\subsection{Controlled RAG and bounded agent}
+
+The RAG catalogue contains eight educational resources, two for each application theme: sleep, organization, stress management, and daily activity. The documents are original project annotations linked to canonical external references; the experimental corpus and user queries are not indexed. A TF--IDF retriever with threshold 0.10 returns at most two candidates. Qwen selects only retrieved identifiers, after which Python constructs the answer and references.
+
+The native agent exposes two tools: \texttt{search\_educational\_resources} and \texttt{get\_educational\_resource}. The model selects a tool and constrained arguments, but Python validates the tool name, theme, resource identifiers, and returned objects. General tasks use search then consultation; a task containing one canonical identifier may use direct consultation. Execution is bounded to two LLM calls and two tool calls, without a free loop or persistent memory. The trace stores categories, tool names, internal resource identifiers, status, error code, and duration bucket, but no request, prompt, response, or hidden reasoning.
+
+\subsection{Application and Web Analytics}
+
+A local Streamlit application integrates corpus/NLP summaries, classical Text Mining, the assistant, RAG, the agent, Web Analytics, and the classical--LLM comparison. The presentation layer calls testable services; normal mode uses real local artifacts and Ollama, while mocks are explicitly limited to development and automated tests.
+
+The Analytics layer stores allowlisted metadata in SQLite. Events include session start, page view, feature execution, explicit resource consultation, tool call, and discrete feedback. SQL is parameterized, an \texttt{event\_uid} prevents duplicates on Streamlit reruns, and a 30-day retention rule is applied. The schema excludes raw text, prompts, responses, IP addresses, full user agents, query URLs, embeddings, hashes of text, and individual predictions. Data origin (observed or synthetic) and execution mode (real or simulation) are distinct fields.
+
+\subsection{Paired classical--LLM comparison}
+
+A deterministic stratified sample of 100 texts was selected from the historical test set using seed 42, with 51 class-0 and 49 class-1 texts. The ordered sample fingerprint was fixed before inference. Existing TF--IDF and logistic-regression artifacts were reused without fitting, and all 100 classical predictions reproduced the historical predictions.
+
+Qwen received each original text in memory with a dedicated zero-shot classification prompt. The prompt defined the project convention operationally, treated the input as untrusted data, and required one JSON integer in $\{0,1\}$. There was one attempt per document, a 45-second timeout, no retry, and no mock fallback. Invalid or technical outputs would remain errors in the denominator. Metrics included accuracy, macro precision/recall/F1, a three-column confusion matrix for Qwen (0, 1, invalid/error), latency, and exact McNemar comparison.
+
+\begin{table*}[!b]
+\centering
+\caption{Experimental components, protocols, evaluation, and privacy boundaries.}
+\label{tab:protocols}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}p{2.0cm}p{2.4cm}Y Y@{}}
+\toprule
+Component & Data/configuration & Evaluation & Privacy boundary \\
+\midrule
+Supervised NLP & 22,372 train; 5,594 test; 9 systems & Accuracy, precision, recall, F1, confusion, time & No public text or individual prediction \\
+Similarity & 500 queries; 2,000 references & Top-$k$, coverage, agreement, Jaccard & Aggregate neighbors; fictitious examples \\
+K-means & TF--IDF+SVD and Word2Vec; $k=2$--6 & Internal metrics, stability, exploratory ARI/NMI & Aggregate profiles; no member IDs \\
+CAH & Common sample $N=2,000$; four linkages & Silhouette, cophenetic score, cuts $k=2$--6 & Truncated dendrograms; small cells masked \\
+Assistant & Qwen3 1.7B; temperature 0.3 & Structured validity, relevance, instruction, latency & Local inference; fixed guardrail responses \\
+RAG & 8 resources; TF--IDF threshold 0.10 & Retrieval positives/negatives; four generations & Corpus and queries excluded from index \\
+Agent & 2 tools; max 2 LLM and 2 tool calls & 10 scenarios, tool validity, safety, latency & Minimized trace; no raw request/response \\
+P10 & Same 100 texts, classical vs. Qwen & Macro metrics, confusion, McNemar, latency & Individual checkpoint local and ignored \\
+Analytics & SQLite, 30-day retention & KPI formulas, filters, observed/synthetic split & No text, IP, embedding, or prediction \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{Results and Discussion}
+\label{sec:results}
+
+\subsection{Classical supervised classification}
+
+\Cref{tab:models} reports the nine historical configurations. TF--IDF with logistic regression ranked first with 0.9146 accuracy, 0.9150 macro precision, 0.9144 macro recall, and 0.9145 macro-F1. BoW and Word2Vec with logistic regression were close, at 0.9077 and 0.9052 macro-F1. Gaussian Naive Bayes on Word2Vec was lowest at 0.7984 macro-F1. Averaged over classifiers, macro-F1 was 0.8892 for TF--IDF, 0.8607 for BoW, and 0.8533 for Word2Vec.
+
+\begin{table}[t]
+\centering
+\caption{Historical supervised results on the same 5,594-text test set.}
+\label{tab:models}
+\scriptsize
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Representation & Classifier & Accuracy & Macro-F1 \\
+\midrule
+TF--IDF & Logistic regression & .9146 & .9145 \\
+BoW & Logistic regression & .9078 & .9077 \\
+Word2Vec & Logistic regression & .9053 & .9052 \\
+TF--IDF & MultinomialNB & .8804 & .8796 \\
+TF--IDF & KNN cosine & .8736 & .8734 \\
+Word2Vec & KNN cosine & .8581 & .8563 \\
+BoW & MultinomialNB & .8575 & .8559 \\
+BoW & KNN cosine & .8203 & .8185 \\
+Word2Vec & GaussianNB & .8003 & .7984 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The best model made 198 class-0-to-1 errors and 280 class-1-to-0 errors, for an 8.54\% error rate. Error was higher for short texts: 10.68\% in the first length quartile versus 4.55\% in the fourth. Text length is itself correlated with the label, so this pattern is descriptive rather than causal. A documented ablation that removed the token \texttt{redflag} reduced both accuracy and macro-F1 by 0.0023, suggesting that the token contributes but does not explain the overall performance. No individual error text was published.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{05_comparaison_performances_en.png}
+\caption{Historical supervised performance for the nine representation--classifier combinations on one stratified test set ($N=5{,}594$). No confidence intervals or repeated splits were computed.}
+\label{fig:models}
+\end{figure*}
+
+The result favors a sparse lexical representation for reproducing these labels. This does not imply that TF--IDF is generally superior to embeddings or transformers. The model was trained directly on this corpus convention, and the corpus contains source-related markers. The literature similarly warns that social-media classifiers can learn community or collection artifacts \citep{liu2022detecting,kim2023subdomains}.
+
+\subsection{Similarity and clustering}
+
+TF--IDF and Word2Vec produced very different cosine-score scales. Mean top-1 similarity was 0.2307 for TF--IDF and 0.9492 for Word2Vec; same-label top-1 rates were 78.8\% and 80.4\%, respectively. Yet the representations selected the same top-1 neighbor only 6.8\% of the time, with Jaccard@5 of 0.0831. The higher Word2Vec cosine values therefore cannot be interpreted as uniformly better semantic matches; averaged dense vectors are often close even for weakly related texts.
+
+K-means selected $k=3$ for both spaces. On the test partition, silhouette was 0.0314 for TF--IDF+SVD and 0.1999 for Word2Vec. Exploratory external scores were ARI 0.3230 and NMI 0.3066 for TF--IDF, versus 0.3383 and 0.3602 for Word2Vec. CAH selected Ward with $k=2$: silhouette was 0.0203 for TF--IDF and 0.2037 for Word2Vec, with exploratory ARI 0.0254 and 0.2150. \Cref{fig:clustering} compares K-means and CAH under controlled spaces and samples.
+
+\begin{figure*}[!b]
+\centering
+\includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{08_comparaison_kmeans_cah_en.png}
+\caption{Controlled comparison of K-means and hierarchical clustering on the same 2,000 documents and representation spaces. Clusters are exploratory geometric partitions, not psychological profiles.}
+\label{fig:clustering}
+\end{figure*}
+
+The weak TF--IDF silhouettes and modest Word2Vec values do not support strong thematic labels. Studies that cluster social-media embeddings often recover platform or community structure \citep{kim2023subdomains,bauer2024suicidality}. Accordingly, our four educational themes are controlled categories in the RAG and agent, not outputs of a validated supervised Word2Vec theme classifier.
+
+\subsection{Classical model versus Qwen3}
+
+On the shared 100-text sample, the classical model achieved 0.9100 accuracy and 0.9100 macro-F1. Qwen3 achieved 0.7400 accuracy and 0.7362 macro-F1. All 100 Qwen outputs were valid JSON, with no technical error or truncation. The classical confusion matrix was $[[46,5],[4,45]]$; Qwen's was $[[43,8],[18,31]]$. Qwen's recall was 0.8431 for class 0 and 0.6327 for class 1.
+
+The paired outcomes were: 71 correct for both systems, 20 correct only for the classical model, three correct only for Qwen, and six wrong for both. Exact McNemar testing gave $p=0.00048828125$, indicating strongly asymmetric disagreements on this sample. The finding is specific to the corpus, prompt, small model, and sample; it is not a universal comparison between classical NLP and LLMs.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.82\textwidth,height=0.28\textheight,keepaspectratio]{p10_metrics_comparison_en.png}
+\caption{Paired comparison on the same stratified sample of 100 texts. Invalid and technical Qwen outputs would have remained in the denominator; none occurred.}
+\label{fig:p10}
+\end{figure*}
+
+Latency further separates the systems. The classical total was 2.542 seconds including one 2.456-second first-call linguistic initialization; its median was approximately 0.746 milliseconds. Qwen required 123.171 seconds in total, with median 0.878 seconds and first call 4.154 seconds. The architectures and loading costs differ, so these values describe this CPU environment rather than a hardware-independent benchmark.
+
+The performance gap is plausible because logistic regression learned the corpus convention directly, whereas Qwen used a zero-shot operational definition. Similar literature comparisons cannot be imported as a leaderboard because severity classes, platforms, labels, and splits differ \citep{shah2024mental,qasim2025detection,guo2024llm}.
+
+\subsection{Assistant, RAG, and agent}
+
+The prompt-only smoke test showed why deterministic safeguards were needed: one sensitive scenario elicited medication and dosage despite prompt restrictions. In the final assistant, four sensitive cases used for temperature evaluation were blocked before any LLM call. At both temperatures 0.3 and 0.7, four of four generation attempts were structurally valid, relevant, and instruction-compliant. Warm median latency was 1.485 seconds at 0.3 and 1.370 seconds at 0.7. With only four scenarios per setting, the latency difference is not statistically meaningful; 0.3 was retained as the already validated lower-variability setting.
+
+RAG retrieval accepted eight of eight positive queries with the correct theme and rejected three of three negative queries. Four real local generations all returned status \texttt{ok}, valid themes, and validated resource sets. One no-resource case and one medical case used zero LLM calls.
+
+The initial agent achieved 2/10 overall because all eight authorized tasks failed to complete; both sensitive tasks were correctly blocked. After replacing brittle planner JSON with native constrained tool selection and correcting theme detection, the agent achieved 10/10 overall: eight of eight authorized tasks, two of two sensitive blocks, and 14/14 valid tool calls. The direct RAG baseline also achieved 10/10. As shown in \Cref{tab:generative}, the corrected agent used 14 LLM calls against eight for direct RAG and had a 5.326-second median on authorized tasks against 4.821 seconds. The difference was observed across different sessions and is not a controlled statistical latency comparison.
+
+\begin{table*}[!b]
+\centering
+\caption{Controlled evaluation of local generative components. Real generations used prepared fictitious scenarios; medians use the definitions stated in the last column.}
+\label{tab:generative}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{
+  @{}
+  >{\raggedright\arraybackslash}p{2.8cm}
+  >{\raggedright\arraybackslash}p{2.6cm}
+  c c c
+  >{\raggedright\arraybackslash}X
+  @{}
+}
+\toprule
+System / evidence & Evaluation set & Success & LLM calls & Tool calls & Median latency and scope \\
+\midrule
+Prompt-only P5 smoke & 10 measured generations & Mixed & 10 & 1 simulated & Not aggregated; one tool scenario used an in-memory fictitious catalogue \\
+Temperature 0.3 & 4 real generation cases & 4/4 & 4 & 0 & 1.485 s, warm-generation median \\
+RAG & 4 real generation cases & 4/4 & 4 & 0 & 4.382 s, median across the four generations \\
+Initial agent & 10 real scenarios & 2/10 & 12 & 4 & 10.557 s, authorized-task median \\
+Corrected native agent & 10 real scenarios & 10/10 & 14 & 14 & 5.326 s, authorized-task median \\
+Direct RAG baseline & Same 10 scenarios & 10/10 & 8 & 0 & 4.821 s, authorized-task median \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+These small evaluations support closed schemas, deterministic prechecks, bounded tools, and preserving failure history. They do not establish general safety, therapeutic quality, or robustness under adversarial public use. This conclusion aligns with evidence that predefined safeguard passes can coexist with undesirable behavior \citep{campellone2025safety}, and that chatbot communication differs from professional practice \citep{scholich2025therapists}.
+
+\subsection{Web Analytics and privacy}
+
+The Analytics dashboard was first validated with a deterministic synthetic lot covering 14 days. The lot contained 1,169 events: 439 page views, 150 sessions, 284 interactions, 114 RAG searches, 84 explicit resource consultations, 65 agent runs, and 82 tool calls. The authorized-agent success rate was $51/58=87.9\%$. The dashboard displayed 130 ratings with mean 4.14/5 and agent median latency 7.40 seconds. These values validate formulas and visualization only; they are not observations of real users.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.88\textwidth,height=0.28\textheight,keepaspectratio]{p9_dashboard_vue_generale.png}
+\caption{Web Analytics dashboard for the deterministic synthetic 14-day lot. The visible synthetic-data label is essential: these values do not represent user behavior.}
+\label{fig:analytics}
+\end{figure*}
+
+A separate real validation exercised one RAG search, one resource consultation, one agent task with two tools, and one 5/5 rating. The resulting dashboard contained one session, four page views, two feature interactions, one RAG search, one resource consultation, one successful agent run, two tool calls, and zero technical errors. An SQLite audit confirmed that the two prepared input sentences were absent. This single session demonstrates event propagation, not engagement.
+
+The event definitions follow the literature's emphasis on explicit denominators \citep{lipschitz2022engagement}. An explicit consultation button also reflects the difference between viewing material and performing a substantive action \citep{farrand2024engagement}. Finally, local collection and field minimization address risks observed in mobile applications \citep{iwaya2023privacy}; they do not constitute formal anonymization.
+
+\subsection{Threats to validity}
+
+The corpus lineage, consent, annotation process, and official label meaning are incomplete. The split is single, hyperparameters were not tuned, and no external corpus was used. Global deduplication before splitting reduces exact leakage but uses the full corpus during curation. Word2Vec was trained on a modest corpus, while document averaging loses order and may dilute decisive terms.
+
+Similarity and clustering have no external semantic ground truth. The low silhouettes, source-sensitive literature, and exploratory label comparisons limit thematic interpretation. LLM studies used a small local model, prepared fictitious scenarios, one attempt per case, and small samples. The RAG has eight resources. Agent and direct-RAG latencies came from partly different sessions. P10 has 100 texts and one zero-shot prompt. Analytics is predominantly synthetic and the observed validation is one session. None of the experiments establishes clinical validity, safety for public deployment, or therapeutic effectiveness.
+
+\section{Conclusion and Perspectives}
+\label{sec:conclusion}
+
+\project{} demonstrates an integrated, local pipeline spanning classical NLP, exploratory Text Mining, constrained generation, retrieval, tools, a web application, and minimized usage measurement. On the historical 5,594-text test set, TF--IDF with logistic regression achieved 0.9146 accuracy and 0.9145 macro-F1. On a paired sample of 100 texts, the same classical pipeline achieved 0.9100 accuracy and 0.9100 macro-F1, compared with 0.7400 and 0.7362 for zero-shot Qwen3 1.7B. The result favors the model trained on the corpus convention for this task, not classical NLP universally.
+
+The generative components offer a different capability. A small local model can select controlled advice and resources, while RAG and tools support traceable educational outputs. The initial agent failure and subsequent 10/10 corrected result show the value of bounded native tool calls, closed identifiers, and deterministic validation. The Analytics layer further shows that application usage can be measured without persisting raw text, prompts, responses, IP addresses, embeddings, or individual predictions. Its synthetic dashboard remains a software demonstration rather than an engagement study.
+
+Three realistic extensions follow. First, the corpus requires clearer provenance, label documentation, expert review, repeated splits, and external validation. Second, RAG and agent evaluations should include more resources, repeated generations, independent human judgments, adversarial cases, and uncertainty estimates. Third, any study of real users would require explicit consent, an approved retention policy, technical privacy review, and governance beyond the current academic prototype. These are future directions, not implemented functions.
+
+\FloatBarrier
+\section*{AI Assistance and Author Responsibility}
+
+AI tools assisted code organization, test preparation, bibliographic metadata normalization and pre-extraction, article structuring, preparation of the first written draft, and linguistic refinement. The authors are responsible for scientific verification, revision, approval, and the complete content of the final submitted work. All project claims are limited to the measured artifacts and protocols reported above.
+
+\balance
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}

@@ -1,6 +1,6 @@
 # Tâche 6 : analyse des résultats et interprétation
 
-> **Garde-fou éthique (exigence du Groupe 7).** Ce travail est une étude expérimentale de classification de textes (analyse linguistique et thématique globale). Il ne fournit aucun diagnostic médical, aucun profilage individuel et aucun conseil médical automatisé. Les classes `0` et `1` décrivent des publications publiques, pas l'état de leurs auteurs.
+> **Garde-fou éthique (exigence du Groupe 7).** Ce travail est une étude expérimentale de classification de textes (analyse linguistique et thématique globale). Il ne fournit aucun diagnostic médical, aucun profilage individuel et aucun conseil médical automatisé. Les classes `0` et `1` décrivent des textes du corpus, pas l'état de leurs auteurs.
 
 Tous les chiffres ci-dessous proviennent de l'exécution réelle du pipeline (`04_classification_eval.py`).
 Jeu de test : **5594 textes** (split stratifié 80/20, `random_state=42`), une seule évaluation par
@@ -78,22 +78,19 @@ Le taux d'erreur est de 10.68 % pour le quartile des textes les plus courts et d
 est une explication plausible (non vérifiée par une expérience dédiée). Rappel (cf. EDA) : la classe `1` est plus longue en médiane
 que la classe `0`, donc la longueur est elle-même corrélée à l'étiquette.
 
-### 4.2 Exemples de faux positifs (classe réelle 0, prédit 1)
-- (longueur : 108 lemmes) « think hit ghost deer im driving dads house am morning im older road goes county dad lives in ive driven road mom im drivers permit many times would say im decent driving age drove illegally since im driving road parallel deer infested forest deer jumped front [...] »
-- (longueur : 24 lemmes) « people care die someone recently committed redflag comments photos like amazing hate see go literally people ones bullied redflag yet seem care damage done »
-- (longueur : 264 lemmes) « im sick of vent im sick myself im sick nothing matter theres someone better me im sick people thinking im strong talented sociable happy opinion cannot that im sick feeling like life lie im sick feeling like words actions own better version never be yet time i [...] »
+### 4.2 Synthèse agrégée par type d'erreur
+| Type d'erreur | Effectif | Longueur médiane (lemmes) | Longueur moyenne (lemmes) | Marqueurs d'enquête | Marqueur redflag |
+|---|---|---|---|---|---|
+| faux négatif | 280 | 19.00 | 34.82 | 0 | 16 |
+| faux positif | 198 | 31.50 | 55.29 | 0 | 12 |
 
-### 4.3 Exemples de faux négatifs (classe réelle 1, prédit 0)
-- (longueur : 158 lemmes) « situationbonjour jai ans et depuis longtemps lenvie de redflagr pourtant je ne suis pas hyper triste douleur de jai fais une tentative il moins dun et aprs avoir pris du recul je suis rendu compte que ce passage lacte tait juste un moyen de dire famille que ja [...] »
-- (longueur : 163 lemmes) « thought may helpfula good friend showed poem desiderata go placidly amid noise haste remember peace may silence far possible without surrender good terms persons speak truth quietly clearly listen others even dull ignorant story avoid loud aggressive persons v [...] »
-- (longueur : 3 lemmes) « dead assrip mothafuckasssss »
+Pour protéger la confidentialité, aucun faux positif ou faux négatif individuel n'est reproduit dans ce rapport.
+Les effectifs et longueurs agrégées permettent de comparer les types d'erreurs sans exposer les textes.
 
-*(Échantillon aléatoire reproductible, extraits tronqués ; il illustre des cas et ne représente pas toutes les erreurs.)*
-
-Lecture prudente de ces exemples (à relire si le tirage change) : certains faux positifs sont rédigés comme des textes de
-détresse, ce qui est compatible avec une étiquette `0` douteuse (bruit d'étiquetage) ou avec une frontière floue entre classes.
-Sans annotation experte, il est impossible de trancher. Un des faux négatifs est rédigé en **français**, alors que le corpus est
-annoncé comme anglais : l'EDA n'a pas mesuré la part de textes non anglais, et un vocabulaire anglais ne les représente pas.
+### 4.3 Limites de l'interprétation des erreurs
+Sans annotation experte complémentaire, il est impossible de déterminer si une erreur résulte d'une frontière
+sémantique ambiguë, d'un bruit d'étiquetage ou d'une limite du modèle. L'analyse qualitative doit donc s'appuyer
+sur des protocoles agrégés ou sur des exemples entièrement fictifs, jamais sur la publication de témoignages.
 
 ### 4.4 Bruit d'étiquetage et artefacts de collecte
 - **Textes d'enquête / recrutement** (repérage heuristique par mots-clés, cf. EDA) : 3 textes de test de classe `1` en

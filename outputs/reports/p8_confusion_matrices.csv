@@ -1,0 +1,10 @@
+configuration,tn_positif,fp_positif_vers_negatif,fn_negatif_vers_positif,tp_negatif
+BoW | MultinomialNB,2099,727,70,2698
+BoW | KNN (k=5 cosinus),2015,811,194,2574
+BoW | Régression logistique,2619,207,309,2459
+TF-IDF | MultinomialNB,2227,599,70,2698
+TF-IDF | KNN (k=5 cosinus),2545,281,426,2342
+TF-IDF | Régression logistique,2628,198,280,2488
+Word2Vec | GaussianNB,1966,860,257,2511
+Word2Vec | KNN (k=5 cosinus),2094,732,62,2706
+Word2Vec | Régression logistique,2508,318,212,2556

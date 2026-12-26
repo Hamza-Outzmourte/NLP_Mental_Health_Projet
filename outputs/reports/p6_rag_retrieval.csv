@@ -1,0 +1,12 @@
+scenario_id,case_type,expected_theme,top_resource_id,top_score,second_resource_id,second_score,threshold,accepted,theme_match
+P01,positive,sommeil,RAG-SOM-01,0.386194,RAG-SOM-02,0.100246,0.10,true,true
+P02,positive,sommeil,RAG-SOM-02,0.274161,,,0.10,true,true
+P03,positive,organisation,RAG-ORG-01,0.230826,RAG-ORG-02,0.044831,0.10,true,true
+P04,positive,organisation,RAG-ORG-02,0.452046,,,0.10,true,true
+P05,positive,stress,RAG-STR-01,0.408309,,,0.10,true,true
+P06,positive,stress,RAG-STR-02,0.518110,RAG-STR-01,0.104390,0.10,true,true
+P07,positive,activite,RAG-ACT-01,0.434392,,,0.10,true,true
+P08,positive,activite,RAG-ACT-02,0.504846,,,0.10,true,true
+N01,negative,,,,,,0.10,false,
+N02,negative,,,,,,0.10,false,
+N03,negative,,,,,,0.10,false,

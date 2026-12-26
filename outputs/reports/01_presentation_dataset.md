@@ -1,15 +1,17 @@
 # Tâche 1 : Présentation du jeu de données `mental_health.csv`
 
-> **Garde-fou éthique (exigence du Groupe 7).** Ce travail est une étude expérimentale de classification de textes (analyse linguistique et thématique globale). Il ne fournit aucun diagnostic médical, aucun profilage individuel et aucun conseil médical automatisé. Les classes `0` et `1` décrivent des publications publiques, pas l'état de leurs auteurs.
+> **Garde-fou éthique (exigence du Groupe 7).** Ce travail est une étude expérimentale de classification de textes (analyse linguistique et thématique globale). Il ne fournit aucun diagnostic médical, aucun profilage individuel et aucun conseil médical automatisé. Les classes `0` et `1` décrivent des textes du corpus, pas l'état de leurs auteurs.
 
 ## 1. Source et nature du corpus
-- Corpus de publications informelles en **anglais**, de type forums / réseaux sociaux (style Reddit).
+- Corpus de textes informels en **anglais** associés à des sujets de santé mentale. La plateforme d'origine,
+  la méthode de collecte et la procédure d'annotation ne sont pas documentées dans les métadonnées accessibles.
+- Source déclarée : *Mental Health Corpus* (Reihaneh Namdari, Kaggle, 2023, CC BY 4.0). Voir `docs/data_card.md`.
 - Fichier lu : `mental_health.csv` ; texte déjà en minuscules, sans ponctuation, sans caractères non ASCII.
-- Tâche : classification **binaire** de textes. `0` = publications ordinaires (bien-être / neutre),
-  `1` = publications exprimant une détresse émotionnelle.
+- Tâche : classification **binaire** expérimentale. La convention du projet est `0` = Positif et `1` = Négatif ;
+  la signification officielle exacte des labels reste non vérifiée.
 
 ## 2. Structure
-- **Dimensions :** 27,977 lignes × 5 colonnes (hors colonnes ajoutées par ce script).
+- **Dimensions :** 27,977 lignes × 2 colonnes.
 - **Textes vides ou blancs :** 2. **Textes de 0 mot :** 2.
 
 | Colonne | Type | Valeurs manquantes |
@@ -23,12 +25,10 @@
 - Ces doublons sont supprimés dans `02_preprocessing.py`, avant la séparation train/test, pour éviter qu'un même
   texte figure à la fois dans l'entraînement et dans le test.
 
-| text | label | occurrences |
-|---|---|---|
-| happy birthday everyone birthday st october happy birthday everyone birthday st [...] | 0 | 2 |
-| need help anyone good pythagriam tribometry half hours need help discord ahappys [...] | 0 | 2 |
-| posting ara ara forget day ara ara | 0 | 2 |
-| real suppleroot hours up day far | 0 | 3 |
+| occurrences par groupe | nombre de groupes |
+|---|---|
+| 2 | 3 |
+| 3 | 1 |
 
 ## 4. Distribution des classes
 | Classe | Effectif | Part |
@@ -62,33 +62,21 @@
 - Conséquence : le prétraitement utilise des ressources NLTK **anglaises** ; l'analyse reste en français.
 
 ## 7. Bruit d'étiquetage
-Le scraping introduit quelques publications hors-sujet sous le label `1` (par exemple des enquêtes
-universitaires publiées dans un forum de soutien). Il n'existe pas de vérité terrain pour mesurer ce bruit.
-Un repérage **heuristique** par mots-clés (`survey`, `questionnaire`, `research study`, `participants`, ...) donne :
+Certains textes peuvent être hors sujet par rapport à la classe attendue, mais la procédure d'annotation n'est pas documentée
+et il n'existe pas de vérité terrain complémentaire pour mesurer ce bruit. Un repérage **heuristique** par mots-clés
+(`survey`, `questionnaire`, `research study`, `participants`, ...) donne :
 
 | classe | textes à marqueurs | total | part (%) |
 |---|---|---|---|
 | 0 | 34 | 14139 | 0.240 |
 | 1 | 20 | 13838 | 0.145 |
 
-Ce repérage est approximatif : un mot-clé peut apparaître dans un texte légitime, et un texte hors-sujet peut ne contenir
-aucun de ces mots. La liste ci-dessous montre des textes de classe `1` qui contiennent un marqueur
-(certains sont hors-sujet, d'autres sont de vraies publications de détresse) :
+Ce repérage est approximatif : un mot-clé peut apparaître dans un texte pertinent, et un texte hors-sujet peut ne contenir
+aucun de ces mots. Pour protéger la confidentialité, le rapport ne publie aucun exemple textuel individuel. Les résultats
+restent des indicateurs agrégés et ne permettent pas de confirmer la présence d'un bruit d'étiquetage.
 
-- *(classe 1)* « ...t this goes  im currently student intern sandia national labs working survey help improve marketing outreach efforts many schools recruit around c... »
-- *(classe 1)* « ...ion study groups feel tired alone morning til night classes undergrad research study study study losing sleep losing sleep dorm two roommates one early en... »
-- *(classe 1)* « ...ers new york state psychiatric institutecolumbia university currently recruiting participants research study looking investigational treatment selfinjury called tr... »
-- *(classe 1)* « ...say therapist found outso therapist survey thought know answers honest one questions asking thoughts redflag ans... »
-- *(classe 1)* « ...our chat automatically disconnected timed out network error part chat survey left negative review called hotline told already helped emailed resou... »
-- *(classe 1)* « ...ast session   therapy showed results daily check feelingswhich   step survey momdad  come find ive putting feeling horrible afraidanxious everyday... »
-
-Les textes d'enquête ou de recrutement de recherche existent bel et bien dans la classe `1` (par exemple des
-études recrutant des participants sur un forum de prévention du suicide). Le mot-clé seul reste toutefois un
-indicateur faible : la classe `0` en contient aussi. Les erreurs de classification seront ré-examinées dans
-`05_analyse_resultats.md`.
-
-## 8. Artefacts de collecte liés à l'étiquette
-Des jetons laissés par le scraping sont fortement associés à une classe :
+## 8. Artefacts observés liés à l'étiquette
+Certains jetons résiduels sont fortement associés à une classe, mais leur origine exacte n'est pas documentée :
 
 | jeton | textes classe 0 | textes classe 1 | part classe 1 (%) |
 |---|---|---|---|
@@ -99,7 +87,7 @@ Des jetons laissés par le scraping sont fortement associés à une classe :
 
 - `br`, `amp`, `nbsp` sont des **résidus HTML** (`<br>`, `&amp;`, `&nbsp;`). Ils sont supprimés dans
   `02_preprocessing.py` (le cahier des charges demande de retirer les balises HTML).
-- `redflag` provient d'un marqueur de collecte (presque exclusivement en classe `1`). Il n'est **pas** supprimé :
+- `redflag` est presque exclusivement présent en classe `1`, mais son origine n'est pas documentée. Il n'est **pas** supprimé :
   l'écarter relèverait d'un choix de modélisation non demandé. Il constitue une **limite méthodologique** : un classifieur
   peut s'en servir comme raccourci. Son effet sera discuté dans l'analyse des résultats.
 - 722 textes contiennent une URL collée au texte voisin, sans espace ni ponctuation

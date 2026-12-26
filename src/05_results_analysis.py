@@ -24,7 +24,6 @@ from utils import (
     charger_corpus_pretraite,
     creer_dossiers,
     ecrire_rapport,
-    extrait,
     obtenir_logger,
     sauvegarder_figure,
     separer_train_test,
@@ -126,6 +125,19 @@ def main() -> None:
         "quartile_longueur": "Quartile de longueur", "bornes_min": "min lemmes", "bornes_max": "max lemmes",
         "n": "textes", "taux_erreur": "taux d'erreur (%)"})
 
+    # Résumé agrégé uniquement : aucun texte individuel n'est publié dans le rapport.
+    resume_erreurs = ev[ev["erreur"]].groupby("type").agg(
+        effectif=("erreur", "size"),
+        longueur_mediane=("nb_tokens", "median"),
+        longueur_moyenne=("nb_tokens", "mean"),
+        marqueurs_enquete=("enquete", "sum"),
+        marqueur_redflag=("redflag", "sum"),
+    ).reset_index().rename(columns={
+        "type": "Type d'erreur", "effectif": "Effectif", "longueur_mediane": "Longueur médiane (lemmes)",
+        "longueur_moyenne": "Longueur moyenne (lemmes)", "marqueurs_enquete": "Marqueurs d'enquête",
+        "marqueur_redflag": "Marqueur redflag",
+    })
+
     rf = ev[ev.redflag]
     sans_rf = ev[~ev.redflag]
     taux_rf = 100 * rf["erreur"].mean() if len(rf) else float("nan")
@@ -152,11 +164,7 @@ def main() -> None:
     log.info("Ablation sans « redflag » : accuracy %.4f (réf. %.4f), F1 macro %.4f (réf. %.4f)",
              acc_abl, ref["Accuracy"], f1_abl, ref["F1 (macro)"])
 
-    def exemples(type_erreur: str, n: int = 3) -> str:
-        sous = ev[ev.type == type_erreur]
-        echantillon = sous.sample(min(n, len(sous)), random_state=SEED)
-        return "\n".join(f"- (longueur : {r.nb_tokens} lemmes) « {extrait(r.text_original, 260)} »"
-                         for r in echantillon.itertuples())
+    log.info("Rapport d'erreurs : publication d'agrégats uniquement, aucun texte individuel.")
 
     # ------------------------------------------------------------------ #
     # 5. Rapport Markdown
@@ -231,18 +239,16 @@ Le taux d'erreur est de {erreur_longueur.iloc[0, -1]:.2f} % pour le quartile des
 est une explication plausible (non vérifiée par une expérience dédiée). Rappel (cf. EDA) : la classe `1` est plus longue en médiane
 que la classe `0`, donc la longueur est elle-même corrélée à l'étiquette.
 
-### 4.2 Exemples de faux positifs (classe réelle 0, prédit 1)
-{exemples('faux positif')}
+### 4.2 Synthèse agrégée par type d'erreur
+{tableau_markdown(resume_erreurs, decimales=2)}
 
-### 4.3 Exemples de faux négatifs (classe réelle 1, prédit 0)
-{exemples('faux négatif')}
+Pour protéger la confidentialité, aucun faux positif ou faux négatif individuel n'est reproduit dans ce rapport.
+Les effectifs et longueurs agrégées permettent de comparer les types d'erreurs sans exposer les textes.
 
-*(Échantillon aléatoire reproductible, extraits tronqués ; il illustre des cas et ne représente pas toutes les erreurs.)*
-
-Lecture prudente de ces exemples (à relire si le tirage change) : certains faux positifs sont rédigés comme des textes de
-détresse, ce qui est compatible avec une étiquette `0` douteuse (bruit d'étiquetage) ou avec une frontière floue entre classes.
-Sans annotation experte, il est impossible de trancher. Un des faux négatifs est rédigé en **français**, alors que le corpus est
-annoncé comme anglais : l'EDA n'a pas mesuré la part de textes non anglais, et un vocabulaire anglais ne les représente pas.
+### 4.3 Limites de l'interprétation des erreurs
+Sans annotation experte complémentaire, il est impossible de déterminer si une erreur résulte d'une frontière
+sémantique ambiguë, d'un bruit d'étiquetage ou d'une limite du modèle. L'analyse qualitative doit donc s'appuyer
+sur des protocoles agrégés ou sur des exemples entièrement fictifs, jamais sur la publication de témoignages.
 
 ### 4.4 Bruit d'étiquetage et artefacts de collecte
 - **Textes d'enquête / recrutement** (repérage heuristique par mots-clés, cf. EDA) : {enq_c1} textes de test de classe `1` en

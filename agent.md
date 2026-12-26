@@ -1,5 +1,7 @@
 # Agent Configuration — Projet Groupe 7 : Wellbeing Text Analytics (Membre 1)
 
+> **Document historique non normatif.** Ce fichier décrit le cadre initial du pipeline et conserve des hypothèses anciennes sur les labels. La source de vérité actuelle est la [Data Card](docs/data_card.md) : la signification officielle des labels n’est pas vérifiée et la convention opérationnelle du projet est `0 = Positif`, `1 = Négatif`, sans portée clinique. Ce document ne doit pas être utilisé pour réinterpréter ou modifier les labels et prédictions historiques.
+
 ## 1. Contexte académique & Rôle
 - **Établissement & Filière :** FST Marrakech — 3ème année IRSI (2026-2027)
 - **Module :** NLP & Web Analytics (Enseignante : Dr. Zineb BOUSBAA)

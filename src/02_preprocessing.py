@@ -14,7 +14,6 @@ from nltk.tokenize import RegexpTokenizer
 
 from utils import (
     CHEMIN_PRETRAITE,
-    SEED,
     assurer_ressources_nltk,
     creer_dossiers,
     localiser_dataset,
@@ -132,21 +131,12 @@ class Pretraiteur:
         return resultat
 
 
-def choisir_exemples(df: pd.DataFrame) -> list[int]:
-    """Choisit 3 exemples illustratifs et reproductibles : balise HTML, URL, négation."""
-    longueur = df["text"].str.split().str.len()
-    court = df[(longueur >= 12) & (longueur <= 45)]
-    criteres = [
-        ("résidu HTML", court["text"].str.contains(r"\bbr br\b|br br", regex=True)),
-        ("URL collée", court["text"].str.contains(r"http", regex=True)),
-        ("négations", court["text"].str.contains(r"\b(?:dont|cant|never|not)\b", regex=True) & (court["label"] == 1)),
-    ]
-    indices = []
-    for _, masque in criteres:
-        candidats = court[masque & ~court.index.isin(indices)]
-        if len(candidats):
-            indices.append(int(candidats.sample(1, random_state=SEED).index[0]))
-    return indices
+# Exemples entièrement fictifs : ils illustrent le pipeline sans reproduire le corpus.
+EXEMPLES_FICTIFS = [
+    ("résidu HTML", "I plan a calm walk <br><br> after finishing my work."),
+    ("URL", "A fictional student saves a wellbeing guide at https://example.org/resource."),
+    ("négation", "This invented character is not tired and never skips the daily plan."),
+]
 
 
 def main() -> None:
@@ -197,11 +187,11 @@ def main() -> None:
              brut["text"].str.split().str.len().mean(), df["nb_tokens"].mean())
     log.info("Répartition finale : %s", df["label"].value_counts().sort_index().to_dict())
 
-    # 6. Exemples Avant / Après
-    for rang, i in enumerate(choisir_exemples(df.assign(text=df["text"])), start=1):
-        log.info("--- Exemple %d (classe %d, id_origine=%d) ---", rang, df.loc[i, "label"], df.loc[i, "id_origine"])
-        log.info("AVANT : %s", " ".join(df.loc[i, "text"].split())[:400])
-        log.info("APRÈS : %s", df.loc[i, "text_clean"][:400])
+    # 6. Exemples Avant / Après entièrement fictifs
+    for rang, (type_exemple, texte_fictif) in enumerate(EXEMPLES_FICTIFS, start=1):
+        log.info("--- Exemple fictif %d (%s) ---", rang, type_exemple)
+        log.info("AVANT (fictif) : %s", texte_fictif)
+        log.info("APRÈS (fictif) : %s", " ".join(pre.transformer(texte_fictif)))
 
     # 7. Sauvegarde
     sortie = df[["id_origine", "text", "text_clean", "label", "nb_tokens"]].rename(columns={"text": "text_original"})

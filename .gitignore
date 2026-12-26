@@ -1,18 +1,94 @@
-# Énoncé du module (document non publié dans le dépôt)
-*.pdf
+# Secrets et configurations locales
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+credentials.json
+.streamlit/secrets.toml
+.streamlit/*.secrets.toml
 
-# Python
-__pycache__/
-*.py[cod]
+# Environnements, caches et artefacts Python
 .venv/
 venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
 # Jupyter
 .ipynb_checkpoints/
 
-# Doublon du dataset (la copie de référence est data/mental_health.csv)
+# IDE, assistants et système
+.vscode/
+.idea/
+.kiro/
+.codex/
+*.code-workspace
+.DS_Store
+Thumbs.db
+
+# Données locales sensibles. Conserver uniquement les instructions publiques.
+data/**
+!data/README.md
 archive/
 
-# Fichiers volumineux régénérés par le pipeline (python main.py)
-outputs/models/
+# Corpus dérivés, prédictions et artefacts sérialisés
 outputs/data_preprocessed.csv
+outputs/reports/04_predictions_test.csv
+outputs/reports/*prediction*.csv
+outputs/reports/*predictions*.csv
+outputs/models/
+outputs/private/
+*.joblib
+*.pkl
+*.pickle
+*.model
+
+# Web Analytics, sessions et journaux bruts
+outputs/analytics/
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+logs/
+sessions/
+*.log
+
+# Documents externes dont la redistribution n'est pas établie
+assets/**/*.pdf
+research/articles/
+literature/
+papers/
+
+# Brouillon bibliographique local remplacé par les livrables validés
+research/codex_bibliographic_report.md
+
+# Archives, sauf le paquet Overleaf contrôlé du projet
+*.zip
+!wellbeing_text_analytics_overleaf.zip
+
+# Temporaires et sauvegardes
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+.cache/

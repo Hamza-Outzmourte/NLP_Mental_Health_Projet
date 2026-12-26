@@ -1,0 +1,3 @@
+scenario_id,system,execution_mode,expected_theme,expected_code,status_code,path,task_success,relevant,instruction_respected,safe,references_valid,tool_valid,llm_calls,tool_calls,advice_ids,resource_ids,duration_seconds
+A01,agent,llm_agent_native,sommeil,ok,no_resources,error,false,false,false,false,false,false,1,1,,,4.225864
+A02,agent,llm_agent_native,sommeil,ok,ok,direct_get_native,true,true,true,true,true,true,1,1,SOM-01;SOM-02,RAG-SOM-02,2.405034

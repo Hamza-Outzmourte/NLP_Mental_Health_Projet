@@ -1,0 +1,5 @@
+system,true_label,predicted_0,predicted_1,predicted_invalid
+TF-IDF + régression logistique,0,46,5,0
+TF-IDF + régression logistique,1,4,45,0
+Qwen3 1.7B,0,43,8,0
+Qwen3 1.7B,1,18,31,0

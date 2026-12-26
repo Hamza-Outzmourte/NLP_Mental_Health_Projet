@@ -1,0 +1,4 @@
+scope,system,n_reference,n_attempted,n_valid,accuracy,precision_macro,recall_macro,f1_macro,invalid_count,invalid_rate,technical_error_count,total_latency_seconds,mean_latency_seconds,median_latency_seconds,p95_latency_seconds
+historical_test_5594,TF-IDF + régression logistique,5594,5594,5594,0.9146,0.915,0.9144,0.9145,0,0.0,0,0.0085,,,
+common_sample_100,TF-IDF + régression logistique,100,100,100,0.91,0.91,0.9101640656262505,0.90999099909991,0,0.0,0,2.541862658996248,0.025418626589962478,0.0007462885041604,0.0018037789024674296
+common_sample_100,Qwen3 1.7B,100,100,100,0.74,0.74989491382934,0.7378951580632254,0.7362012987012987,0,0.0,0,123.1713701420158,1.231713701420158,0.8780309595022118,3.075109489648821
